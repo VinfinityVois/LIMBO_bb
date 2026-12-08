@@ -31,13 +31,32 @@ body{margin:0;background:#03050a;color:#8fd;font:13px monospace;display:grid;pla
 <style id="breach-hotfix-css">
 #scene1.breach-scene{height:100dvh!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
 #scene1 .breach-particles,#scene1 .breach-vignette{pointer-events:none!important}
-#scene1 .breach-layout{flex:1 1 auto;min-height:0;overflow:hidden!important;display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(260px,.85fr)!important}
-#scene1 .breach-terminal{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important}
-#scene1 .breach-console{flex:1 1 auto!important;min-height:120px!important;max-height:none!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;margin-top:6px!important}
-#scene1 .warning-log{flex:1 1 auto!important;min-height:100px!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden!important;display:flex!important;flex-direction:column!important;gap:3px!important}
-#scene1 .breach-code-stream{flex:0 0 auto;min-height:48px;max-height:68px;overflow:hidden;padding:5px 8px;margin-top:4px;border-top:1px solid rgba(255,40,80,.2);color:#7a5964;font:9px/1.35 Share Tech Mono,monospace;white-space:pre;opacity:.9;background:rgba(0,0,0,.25)}
-#scene1 .breach-actions{margin-top:auto!important;flex:0 0 auto!important;position:relative;z-index:40}
-#scene1 #btnProceed,#scene1 .breach-secondary{position:relative;z-index:50;pointer-events:auto!important;cursor:pointer}
+#scene1 .breach-layout{flex:1 1 auto;min-height:0;overflow:hidden!important;display:grid!important;grid-template-columns:minmax(0,1.2fr) minmax(260px,.85fr)!important;gap:14px!important;padding:10px 16px!important}
+#scene1 .breach-terminal{display:flex!important;flex-direction:column!important;min-height:0!important;overflow:hidden!important;padding:14px 16px!important}
+#scene1 .breach-incident{flex:0 0 auto!important;padding:14px 0 16px!important;text-align:center!important}
+#scene1 .breach-severity{margin-bottom:10px!important}
+#scene1 .breach-emblem{display:grid!important;place-items:center!important;position:relative!important;width:60px!important;height:60px!important;margin:16px auto 18px!important;background:linear-gradient(145deg,#ff3155,#b90030)!important;border:1px solid #ff9aaa!important;transform:rotate(45deg)!important;box-shadow:0 0 32px rgba(255,23,68,.55)!important;z-index:2}
+#scene1 .breach-emblem span{transform:rotate(-45deg)!important;color:#160207!important;font:900 32px Orbitron,sans-serif!important;z-index:2}
+#scene1 .breach-emblem > i{position:absolute!important;inset:-12px!important;border:1px solid rgba(255,83,112,.55)!important;animation:breachHalo 2.8s ease-in-out infinite!important}
+#scene1 .breach-ray{position:absolute;top:50%;height:2px;pointer-events:none;z-index:0;box-shadow:0 0 10px rgba(255,30,70,.5)}
+#scene1 .breach-ray-l{right:100%;width:90px;transform:translateY(-50%);background:linear-gradient(270deg,rgba(255,40,80,.9),transparent);animation:rayPulse 2.4s ease-in-out infinite}
+#scene1 .breach-ray-r{left:100%;width:90px;transform:translateY(-50%);background:linear-gradient(90deg,rgba(255,40,80,.9),transparent);animation:rayPulse 2.4s ease-in-out infinite .3s}
+#scene1 .breach-ray-l2{right:100%;width:55px;transform:rotate(-18deg) translateY(-50%);opacity:.55;background:linear-gradient(270deg,rgba(255,40,80,.7),transparent);animation:rayPulse 2.8s ease-in-out infinite .6s}
+#scene1 .breach-ray-r2{left:100%;width:55px;transform:rotate(18deg) translateY(-50%);opacity:.55;background:linear-gradient(90deg,rgba(255,40,80,.7),transparent);animation:rayPulse 2.8s ease-in-out infinite .9s}
+@keyframes rayPulse{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes breachHalo{0%,100%{transform:scale(.9);opacity:.3}50%{transform:scale(1.18);opacity:.85}}
+#scene1 .warning-title{margin:10px auto 12px!important;font-size:clamp(22px,2.8vw,34px)!important;line-height:1.12!important}
+#scene1 .warning-sub{display:block!important;margin:0 auto 16px!important;max-width:620px!important;font-size:13px!important;line-height:1.65!important}
+#scene1 .breach-equalizer{margin:12px 0 14px!important;padding:10px 12px!important}
+#scene1 .warning-meter-wrap{margin:10px 0!important}
+#scene1 .warning-meta{margin:8px 0!important;padding:8px 10px!important}
+#scene1 .breach-console{flex:1 1 auto!important;min-height:110px!important;max-height:none!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;margin-top:10px!important}
+#scene1 .warning-log{flex:1 1 auto!important;min-height:90px!important;max-height:none!important;overflow-y:auto!important;display:flex!important;flex-direction:column!important;gap:3px!important}
+#scene1 .breach-code-stream{flex:0 0 auto;min-height:44px;max-height:64px;overflow:hidden;padding:5px 8px;margin-top:4px;border-top:1px solid rgba(255,40,80,.2);color:#7a5964;font:9px/1.35 Share Tech Mono,monospace;white-space:pre;opacity:.9;background:rgba(0,0,0,.25)}
+#scene1 .breach-actions{margin-top:auto!important;flex:0 0 auto!important;padding-top:14px!important;position:relative!important;z-index:80!important;display:flex!important;flex-direction:column!important;gap:10px!important}
+#scene1 #btnProceed,#scene1 .breach-secondary{position:relative!important;z-index:90!important;pointer-events:auto!important;cursor:pointer!important}
+#scene1 .breach-secondary{min-height:42px!important;font-size:9px!important}
+#scene1 .breach-reference-actions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
 .breach-command-modal{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;background:rgba(2,0,4,.72);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s}
 .breach-command-modal.is-open{opacity:1;pointer-events:auto}
 .breach-command-dialog{width:min(420px,92vw);padding:22px 20px;border:1px solid rgba(255,70,100,.45);background:linear-gradient(160deg,#1a0610,#08040a);box-shadow:0 24px 80px rgba(0,0,0,.65);text-align:center;color:#f0d0d6}
@@ -47,7 +66,7 @@ body{margin:0;background:#03050a;color:#8fd;font:13px monospace;display:grid;pla
 .breach-command-dialog button{min-height:42px;padding:10px 18px;width:100%;border:1px solid rgba(255,80,110,.55);border-radius:4px;background:rgba(255,30,70,.12);color:#ffc0c8;font:700 11px Share Tech Mono,monospace;letter-spacing:.1em;cursor:pointer}
 </style>
 <div class="breach-command-modal" id="breachCommandModal" aria-hidden="true">
-  <div class="breach-command-dialog" role="dialog" aria-modal="true" aria-labelledby="breachModalTitle">
+  <div class="breach-command-dialog" role="dialog" aria-modal="true">
     <div class="breach-modal-emblem">!</div>
     <h2 id="breachModalTitle">КОМАНДА ПРИНЯТА</h2>
     <p id="breachModalText">Команда передана изолированному шлюзу.</p>
@@ -56,6 +75,49 @@ body{margin:0;background:#03050a;color:#8fd;font:13px monospace;display:grid;pla
 </div>
 <script id="breach-hotfix-js">
 (function(){
+  function hx(){ return Math.random().toString(16).slice(2,6).toUpperCase(); }
+  var emblem = document.querySelector('#scene1 .breach-emblem');
+  if (emblem && !emblem.querySelector('.breach-ray')) {
+    ['l','r','l2','r2'].forEach(function(k){
+      var b = document.createElement('b');
+      b.className = 'breach-ray breach-ray-' + k;
+      emblem.insertBefore(b, emblem.firstChild);
+    });
+  }
+  var modal = document.getElementById('breachCommandModal');
+  var title = document.getElementById('breachModalTitle');
+  var desc = document.getElementById('breachModalText');
+  var close = document.getElementById('breachModalClose');
+  function show(t,d){
+    if (!modal || !title || !desc) return;
+    title.textContent = t; desc.textContent = d;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden','false');
+  }
+  function hide(){ if (!modal) return; modal.classList.remove('is-open'); modal.setAttribute('aria-hidden','true'); }
+  if (close) close.onclick = hide;
+  if (modal) modal.onclick = function(e){ if (e.target === modal) hide(); };
+  function rebind(id, fn){
+    var el = document.getElementById(id);
+    if (!el || !el.parentNode) return null;
+    var c = el.cloneNode(true);
+    el.parentNode.replaceChild(c, el);
+    c.style.pointerEvents = 'auto';
+    c.style.zIndex = '100';
+    c.style.cursor = 'pointer';
+    c.disabled = false;
+    c.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); fn(c, e); }, true);
+    return c;
+  }
+  rebind('btnSever', function(){
+    show('ПРИНУДИТЕЛЬНЫЙ РАЗРЫВ','Команда разрыва зарегистрирована. Внешний канал помещён в очередь принудительной изоляции.');
+  });
+  rebind('btnLockdown', function(btn){
+    btn.disabled = true; btn.textContent = '[ ШЛЮЗ ЗАБЛОКИРОВАН ]';
+    show('ДЕЗАКТИВАЦИЯ ШЛЮЗА','Порты узла переведены в режим блокировки.');
+  });
+  var proceed = document.getElementById('btnProceed');
+  if (proceed) { proceed.style.pointerEvents='auto'; proceed.style.zIndex='100'; proceed.removeAttribute('disabled'); }
   var host = document.getElementById('systemNoticeHost');
   if (host) {
     new MutationObserver(function(){
@@ -64,110 +126,55 @@ body{margin:0;background:#03050a;color:#8fd;font:13px monospace;display:grid;pla
       });
     }).observe(host, {childList:true, subtree:true});
   }
-  var modal = document.getElementById('breachCommandModal');
-  if (modal) {
-    var title = document.getElementById('breachModalTitle');
-    var desc = document.getElementById('breachModalText');
-    var close = document.getElementById('breachModalClose');
-    function show(t,d){
-      if (!modal || !title || !desc) return;
-      title.textContent = t; desc.textContent = d;
-      modal.classList.add('is-open');
-      modal.setAttribute('aria-hidden','false');
-    }
-    function hide(){ modal.classList.remove('is-open'); modal.setAttribute('aria-hidden','true'); }
-    if (close) close.addEventListener('click', hide);
-    modal.addEventListener('click', function(e){ if (e.target === modal) hide(); });
-    var sever = document.getElementById('btnSever');
-    var lock = document.getElementById('btnLockdown');
-    if (sever) {
-      var ns = sever.cloneNode(true);
-      sever.parentNode.replaceChild(ns, sever);
-      ns.addEventListener('click', function(e){
-        e.preventDefault(); e.stopPropagation();
-        show('ПРИНУДИТЕЛЬНЫЙ РАЗРЫВ','Команда разрыва зарегистрирована. Внешний канал помещён в очередь принудительной изоляции.');
-      });
-    }
-    if (lock) {
-      var nl = lock.cloneNode(true);
-      lock.parentNode.replaceChild(nl, lock);
-      nl.addEventListener('click', function(e){
-        e.preventDefault(); e.stopPropagation();
-        nl.disabled = true; nl.textContent = '[ ШЛЮЗ ЗАБЛОКИРОВАН ]';
-        show('ДЕЗАКТИВАЦИЯ ШЛЮЗА','Порты узла переведены в режим блокировки.');
-      });
-    }
-  }
-  var btn = document.getElementById('btnProceed');
-  if (btn) { btn.style.pointerEvents = 'auto'; btn.style.zIndex = '60'; btn.removeAttribute('disabled'); }
   ['latency','packets','hudIntrusion','hudSec','intrusionCount','warningCode','threatPercent'].forEach(function(id){
     if (!document.getElementById(id)) {
       var span = document.createElement('span'); span.id = id; span.hidden = true; document.body.appendChild(span);
     }
   });
-
   var log = document.getElementById('warningLog');
   var lines = [
-    ['!!','INTRUSION DETECTED ON PORT 0x1F3A'],
-    ['>>','SOURCE SPOOFING ATTEMPT BLOCKED'],
-    ['!!','KERNEL INTEGRITY: COMPROMISED'],
-    ['::','COUNTERMEASURE DAEMON: ENGAGED'],
-    ['!!','FIREWALL RULE 07-F: VIOLATED'],
-    ['>>','TRACE ROUTE: UNSTABLE'],
-    ['!!','MEMORY REGION 0xAF31: TAMPERED'],
-    ['::','AUTO-RESPONSE: QUARANTINE PENDING'],
-    ['!!','PRIVILEGE ESCALATION VECTOR: OPEN'],
-    ['>>','OPERATOR OVERRIDE REQUIRED'],
-    ['!!','PKT DROP · CRC FAIL ON IFACE eth0'],
-    ['>>','SYN-FLOOD COUNTERMEASURE TICK'],
-    ['::','QOS SHAPER: DEGRADED'],
-    ['!!','TLS FINGERPRINT MISMATCH'],
-    ['>>','HONEYPOT SENSOR TRIP 0x3C'],
-    ['::','TRACE MASK PARTIAL · RESYNC'],
-    ['!!','AUTH TOKEN EXPIRED'],
-    ['>>','OPERATOR CHANNEL STILL OPEN'],
-    ['::','SANITY CHECK: PENDING'],
-    ['!!','MEMORY GUARD PAGE FAULT'],
-    ['>>','LATERAL MOVE ATTEMPT BLOCKED'],
-    ['::','ISOLATION BUFFER HOLD'],
-    ['!!','ROOTKIT SIGNATURE · LOW CONF'],
-    ['>>','DNS TUNNEL CANDIDATE DROPPED'],
-    ['::','WATCHDOG HEARTBEAT OK']
+    ['!!','INTRUSION DETECTED ON PORT 0x1F3A'],['>>','SOURCE SPOOFING ATTEMPT BLOCKED'],
+    ['!!','KERNEL INTEGRITY: COMPROMISED'],['::','COUNTERMEASURE DAEMON: ENGAGED'],
+    ['!!','FIREWALL RULE 07-F: VIOLATED'],['>>','TRACE ROUTE: UNSTABLE'],
+    ['!!','MEMORY REGION 0xAF31: TAMPERED'],['::','AUTO-RESPONSE: QUARANTINE PENDING'],
+    ['!!','PRIVILEGE ESCALATION VECTOR: OPEN'],['>>','OPERATOR OVERRIDE REQUIRED'],
+    ['!!','PKT DROP · CRC FAIL'],['>>','SYN-FLOOD COUNTERMEASURE TICK'],
+    ['::','QOS SHAPER: DEGRADED'],['!!','TLS FINGERPRINT MISMATCH'],
+    ['>>','HONEYPOT SENSOR TRIP 0x3C'],['::','TRACE MASK PARTIAL'],
+    ['!!','AUTH TOKEN EXPIRED'],['>>','OPERATOR CHANNEL STILL OPEN'],
+    ['::','SANITY CHECK: PENDING'],['!!','MEMORY GUARD PAGE FAULT']
   ];
   var li = 0;
-  function hx(){ return Math.random().toString(16).slice(2,6).toUpperCase(); }
   function pump(){
     if (!log) return;
     var scene = document.getElementById('scene1');
     if (scene && !scene.classList.contains('active')) { setTimeout(pump, 800); return; }
     var item = lines[li++ % lines.length];
     var row = document.createElement('div');
-    row.className = 'warn-log-row ' + (item[0] === '!!' ? 'err' : item[0] === '::' ? 'sys' : 'warn');
-    var extra = Math.random() > 0.65 ? (' · 0x' + hx()) : '';
-    row.innerHTML = '<span class="wl-tag">' + item[0] + '</span><span class="wl-text">' + item[1] + extra + '</span>';
+    row.className = 'warn-log-row ' + (item[0]==='!!'?'err':item[0]==='::'?'sys':'warn');
+    var extra = Math.random()>0.65 ? (' · 0x'+hx()) : '';
+    row.innerHTML = '<span class="wl-tag">'+item[0]+'</span><span class="wl-text">'+item[1]+extra+'</span>';
     log.appendChild(row);
     while (log.children.length > 36) log.removeChild(log.firstChild);
     log.scrollTop = log.scrollHeight;
-    setTimeout(pump, 180 + Math.random() * 320);
+    setTimeout(pump, 180 + Math.random()*320);
   }
   if (log) setTimeout(pump, 400);
-
   var stream = document.getElementById('breachCodeStream');
   if (!stream && log && log.parentNode) {
     stream = document.createElement('div');
     stream.id = 'breachCodeStream';
     stream.className = 'breach-code-stream';
-    stream.setAttribute('aria-hidden','true');
     log.parentNode.appendChild(stream);
   }
-  var ops = ['MOV','XOR','JMP','CALL','PUSH','INT','NOP','AND','OR','SHL'];
+  var ops = ['MOV','XOR','JMP','CALL','PUSH','INT','NOP','AND'];
   function codeTick(){
     if (!stream) return;
     var scene = document.getElementById('scene1');
     if (scene && !scene.classList.contains('active')) { setTimeout(codeTick, 600); return; }
-    var line = '0x' + hx() + '  ' + Array.from({length:8}, hx).join(' ') + '  ; ' + ops[Math.random()*ops.length|0] + ' r' + (Math.random()*8|0);
-    stream.textContent = (stream.textContent + '\n' + line).split('\n').slice(-6).join('\n');
-    setTimeout(codeTick, 70 + Math.random() * 90);
+    var line = '0x'+hx()+'  '+Array.from({length:8},hx).join(' ')+'  ; '+ops[Math.random()*ops.length|0]+' r'+(Math.random()*8|0);
+    stream.textContent = (stream.textContent+'\n'+line).split('\n').slice(-6).join('\n');
+    setTimeout(codeTick, 70+Math.random()*90);
   }
   if (stream) setTimeout(codeTick, 500);
 })();
