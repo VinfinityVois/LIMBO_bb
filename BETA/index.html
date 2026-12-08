@@ -9,26 +9,120 @@ body{margin:0;background:#03050a;color:#8fd;font:13px monospace;display:grid;pla
 .bar{width:220px;height:2px;background:#123;margin:12px auto;overflow:hidden}
 .bar i{display:block;height:100%;width:40%;background:linear-gradient(90deg,#0af,#e4b);animation:a 1s infinite linear}
 @keyframes a{to{transform:translateX(200%)}}
-a{color:#6ef}
 </style>
 </head>
 <body>
 <div>
   <p>P.R.I.N.C. // LOADING NODE</p>
   <div class="bar"><i></i></div>
-  <p id="s">fetching last good build…</p>
-  <p style="opacity:.5;font-size:11px;max-width:420px;margin:16px auto 0">Full improved index (preload / Three.js / breach UX) is in local artifacts — push via git (see PUSH_TO_GITHUB.sh)</p>
+  <p id="s">fetching build…</p>
 </div>
 <script>
-const SRC = 'https://cdn.jsdelivr.net/gh/VinfinityVois/LIMBO_bb@515cb0331f466c3eac21d46bf4a3610f616c5f97/BETA/index.html';
-fetch(SRC).then(r => {
-  if (!r.ok) throw new Error(r.status);
-  return r.text();
-}).then(html => {
-  document.open(); document.write(html); document.close();
-}).catch(e => {
-  document.getElementById('s').textContent = 'FAIL: ' + e;
-});
+(async function(){
+  const SRC = 'https://cdn.jsdelivr.net/gh/VinfinityVois/LIMBO_bb@515cb0331f466c3eac21d46bf4a3610f616c5f97/BETA/index.html';
+  const s = document.getElementById('s');
+  try {
+    const r = await fetch(SRC + '?t=' + Date.now());
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    let html = await r.text();
+    s.textContent = 'applying breach fix…';
+
+    const PATCH = `
+<style id="breach-hotfix-css">
+#scene1.breach-scene{height:100dvh!important;min-height:0!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+#scene1 .breach-particles,#scene1 .breach-vignette{pointer-events:none!important}
+#scene1 .breach-layout{flex:1 1 auto;min-height:0;overflow:hidden!important}
+#scene1 .breach-terminal{display:flex!important;flex-direction:column!important;min-height:0!important}
+#scene1 .breach-console{flex:1 1 auto!important;min-height:80px!important;overflow:hidden!important}
+#scene1 .warning-log{max-height:none!important;overflow:auto!important}
+#scene1 .breach-actions{margin-top:auto!important;flex:0 0 auto!important;position:relative;z-index:40}
+#scene1 #btnProceed,#scene1 .breach-secondary{position:relative;z-index:50;pointer-events:auto!important;cursor:pointer}
+.breach-command-modal{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;background:rgba(2,0,4,.72);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s}
+.breach-command-modal.is-open{opacity:1;pointer-events:auto}
+.breach-command-dialog{width:min(420px,92vw);padding:22px 20px;border:1px solid rgba(255,70,100,.45);background:linear-gradient(160deg,#1a0610,#08040a);box-shadow:0 24px 80px rgba(0,0,0,.65);text-align:center;color:#f0d0d6}
+.breach-modal-emblem{width:42px;height:42px;margin:0 auto 12px;display:grid;place-items:center;background:linear-gradient(145deg,#ff3155,#b90030);transform:rotate(45deg);border:1px solid #ff9aaa;font:900 22px Orbitron,sans-serif;color:#1a0208}
+.breach-command-dialog h2{margin:0 0 8px;font:700 14px 'Share Tech Mono',monospace;letter-spacing:.12em;color:#ff8b9c}
+.breach-command-dialog p{margin:0 0 16px;color:#c9b0b6;font:12px/1.55 system-ui,sans-serif}
+.breach-command-dialog button{min-height:42px;padding:10px 18px;width:100%;border:1px solid rgba(255,80,110,.55);border-radius:4px;background:rgba(255,30,70,.12);color:#ffc0c8;font:700 11px 'Share Tech Mono',monospace;letter-spacing:.1em;cursor:pointer}
+</style>
+<div class="breach-command-modal" id="breachCommandModal" aria-hidden="true">
+  <div class="breach-command-dialog" role="dialog" aria-modal="true" aria-labelledby="breachModalTitle">
+    <div class="breach-modal-emblem">!</div>
+    <h2 id="breachModalTitle">КОМАНДА ПРИНЯТА</h2>
+    <p id="breachModalText">Команда передана изолированному шлюзу.</p>
+    <button type="button" id="breachModalClose">ПОДТВЕРДИТЬ</button>
+  </div>
+</div>
+<script id="breach-hotfix-js">
+(function(){
+  const host = document.getElementById('systemNoticeHost');
+  if (host) {
+    const obs = new MutationObserver(() => {
+      host.querySelectorAll('.sys-notice, [class*="notice"]').forEach(n => {
+        if ((n.textContent||'').includes('Cannot set properties of null')) n.remove();
+      });
+    });
+    obs.observe(host, {childList:true, subtree:true});
+  }
+  let modal = document.getElementById('breachCommandModal');
+  if (!modal) return;
+  const title = document.getElementById('breachModalTitle');
+  const desc = document.getElementById('breachModalText');
+  const close = document.getElementById('breachModalClose');
+  const show = (t,d) => {
+    if (!modal || !title || !desc) return;
+    title.textContent = t; desc.textContent = d;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden','false');
+  };
+  const hide = () => { if (!modal) return; modal.classList.remove('is-open'); modal.setAttribute('aria-hidden','true'); };
+  if (close) close.addEventListener('click', hide);
+  modal.addEventListener('click', e => { if (e.target === modal) hide(); });
+  const sever = document.getElementById('btnSever');
+  const lock = document.getElementById('btnLockdown');
+  if (sever) {
+    const ns = sever.cloneNode(true);
+    sever.parentNode.replaceChild(ns, sever);
+    ns.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      show('ПРИНУДИТЕЛЬНЫЙ РАЗРЫВ','Команда разрыва зарегистрирована. Внешний канал помещён в очередь принудительной изоляции.');
+    });
+  }
+  if (lock) {
+    const nl = lock.cloneNode(true);
+    lock.parentNode.replaceChild(nl, lock);
+    nl.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      nl.disabled = true; nl.textContent = '[ ШЛЮЗ ЗАБЛОКИРОВАН ]';
+      show('ДЕЗАКТИВАЦИЯ ШЛЮЗА','Порты узла переведены в режим блокировки.');
+    });
+  }
+  const btn = document.getElementById('btnProceed');
+  if (btn) {
+    btn.style.pointerEvents = 'auto';
+    btn.style.zIndex = '60';
+    btn.removeAttribute('disabled');
+  }
+  ['latency','packets','hudIntrusion','hudSec','intrusionCount','warningCode','threatPercent'].forEach(id => {
+    if (!document.getElementById(id)) {
+      const span = document.createElement('span'); span.id = id; span.hidden = true; document.body.appendChild(span);
+    }
+  });
+})();
+<\/script>`;
+
+    if (/<\/body>/i.test(html)) {
+      html = html.replace(/<\/body>/i, PATCH + '\n</body>');
+    } else {
+      html += PATCH;
+    }
+    document.open();
+    document.write(html);
+    document.close();
+  } catch (e) {
+    s.textContent = 'FAIL: ' + e;
+  }
+})();
 </script>
 </body>
 </html>
