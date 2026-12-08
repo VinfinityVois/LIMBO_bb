@@ -1,27 +1,32 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>P.R.I.N.C. // RESTORING</title>
-<style>body{margin:0;background:#03050a;color:#8fd;font:13px monospace;display:grid;place-items:center;min-height:100vh;text-align:center}a{color:#6ef}</style>
-</head>
-<body>
+<html lang="ru"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P.R.I.N.C. // BOOTSTRAP</title>
+<style>
+body{margin:0;background:#03050a;color:#8fd;font:12px monospace;display:grid;place-items:center;min-height:100vh;text-align:center}
+.bar{width:240px;height:2px;background:#123;margin:14px auto;overflow:hidden}
+.bar i{display:block;height:100%;width:30%;background:linear-gradient(90deg,#0cf,#e4b);animation:a .9s infinite linear}
+@keyframes a{to{transform:translateX(280%)}}
+</style></head><body>
 <div>
-  <p>P.R.I.N.C. // NODE FILE WAS CORRUPTED BY BAD PUSH</p>
-  <p>Restoring from last good commit…</p>
-  <p id="s">loading</p>
+  <div>P.R.I.N.C. // ASSEMBLING NODE IMAGE</div>
+  <div class="bar"><i></i></div>
+  <div id="s">0/15</div>
 </div>
 <script>
-const SRC = 'https://cdn.jsdelivr.net/gh/VinfinityVois/LIMBO_bb@515cb0331f466c3eac21d46bf4a3610f616c5f97/BETA/index.html';
-fetch(SRC).then(r => {
-  if (!r.ok) throw new Error(r.status);
-  return r.text();
-}).then(html => {
-  document.open(); document.write(html); document.close();
-}).catch(e => {
-  document.getElementById('s').textContent = 'FAIL: ' + e + ' — open PR or pull artifacts/index.html locally';
-});
+(async function(){
+  const N=15;
+  const parts=[];
+  const base=new URL('./', location.href).href;
+  for(let i=0;i<N;i++){
+    const r=await fetch(base+'index-parts/part'+i+'.b64?v=2');
+    if(!r.ok) throw new Error('part '+i+' HTTP '+r.status);
+    parts.push(await r.text());
+    document.getElementById('s').textContent=(i+1)+'/'+N;
+  }
+  const bin=Uint8Array.from(atob(parts.join('')),c=>c.charCodeAt(0));
+  const html=new TextDecoder().decode(bin);
+  document.open();document.write(html);document.close();
+})().catch(e=>{document.getElementById('s').textContent=String(e);});
 </script>
-</body>
-</html>
+</body></html>
