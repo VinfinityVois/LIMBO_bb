@@ -29,7 +29,8 @@ export class ShanghaiScene {
   private hotspots: HTMLElement;
   private exits: HTMLElement;
   private muted = false;
-  private busy = false;
+  private diving = true;
+  private transitionBusy = false;
 
   constructor() {
     this.stage = document.getElementById('simStage')!;
@@ -64,21 +65,86 @@ export class ShanghaiScene {
     window.addEventListener('resize', () => this.resize());
     this.renderer.start();
     this.setChrome();
-    if (this.state.completed) { this.showComplete(); return; }
+    if (this.state.completed) { this.diving = false; this.showComplete(); return; }
+    simAudio.setLocked(true);
+    simAudio.stopAmbient();
+    await this.playDiveIn();
     await this.enter(this.state.zone, false);
-    const overlay = document.getElementById('diveOverlay');
-    if (overlay) {
+    await this.showSectorBriefing();
+    this.diving = false;
+    simAudio.setLocked(false);
+    simAudio.startAmbient(this.muted, ZONES[this.state.zone].ambient);
+    document.body.classList.toggle('audio-muted', this.muted);
+    this.notify('Ты внутри сектора · Шанхай');
+  }
+
+  private playDiveIn(): Promise<void> {
+    return new Promise(resolve => {
+      const overlay = document.getElementById('diveOverlay');
+      if (!overlay) { resolve(); return; }
       const title = overlay.querySelector<HTMLElement>('.dive-title');
       if (title) title.textContent = 'ПОГРУЖЕНИЕ · SH-CL8';
       const log = document.getElementById('diveLog');
-      if (log) log.innerHTML = '<div class="dive-line dim">&gt; ЦЕФЕЙ · HANDSHAKE</div><div class="dive-line cyan">&gt; КЛАСТЕР 08 · ШАНХАЙ</div><div class="dive-line hi">&gt; КАНАЛ ОТКРЫТ</div>';
+      if (log) log.innerHTML = '';
+      overlay.querySelector('.dive-module-stack')?.remove();
+      const stack = document.createElement('div');
+      stack.className = 'dive-module-stack';
+      stack.innerHTML = '<span class="dive-module-caption">СИНХРОНИЗАЦИЯ МОДУЛЕЙ</span>' +
+        ['НЕЙРО-МОСТ','КАРТА SH-CL8','СЛОЙ ВОСПРИЯТИЯ','АРХИВ ДАННЫХ','КАНАЛ ЦЕФЕЯ'].map((label,index) =>
+          '<div class="dive-module-row" style="--module-delay:'+index*150+'ms"><i></i><span>'+label+'</span><b>ПОДКЛЮЧЕНО</b></div>').join('');
+      (overlay.querySelector('.dive-core') || title?.parentElement)?.appendChild(stack);
       overlay.classList.add('active');
-      window.setTimeout(() => overlay.classList.add('out'), 950);
-      window.setTimeout(() => overlay.classList.remove('active', 'out'), 1650);
-    }
-    simAudio.setLocked(false);
-    simAudio.startAmbient(this.muted, ZONES[this.state.zone].ambient);
-    this.notify('Кластер 08 · связь нестабильна');
+      const lines = ['ЦЕФЕЙ · HANDSHAKE','КЛАСТЕР 08 · ШАНХАЙ','ПЯТЬ СЕКТОРОВ · ОБНАРУЖЕНО','СИГНАЛ · НЕСТАБИЛЕН','КАНАЛ ОТКРЫТ'];
+      let index = 0;
+      const push = () => {
+        if (log && index < lines.length) {
+          const line = document.createElement('div');
+          line.className = 'dive-line ' + (index === 2 ? 'cyan' : index === 4 ? 'hi' : 'dim');
+          line.textContent = '> ' + lines[index++];
+          log.appendChild(line);
+        }
+        if (index < lines.length) window.setTimeout(push, 240);
+      };
+      window.setTimeout(push, 120);
+      window.setTimeout(() => {
+        overlay.classList.add('out');
+        window.setTimeout(() => { overlay.classList.remove('active','out'); resolve(); }, 650);
+      }, 1900);
+    });
+  }
+
+  private showSectorBriefing(): Promise<void> {
+    const key = 'limbo_shanghai_briefing_seen';
+    if (localStorage.getItem(key) === '1') return Promise.resolve();
+    this.diving = true;
+    return new Promise(resolve => {
+      const overlay = document.createElement('section');
+      overlay.id = 'shanghaiBriefing';
+      overlay.className = 'sector-briefing';
+      overlay.setAttribute('role','dialog');
+      overlay.setAttribute('aria-modal','true');
+      overlay.innerHTML = `
+        <div class="sector-briefing-backdrop"></div>
+        <div class="sector-briefing-panel shanghai-briefing-panel">
+          <div class="sector-briefing-kicker">ЦЕФЕЙ · SH-CL8 · ПРОТОКОЛ ВХОДА</div>
+          <h2>СЕКТОР ШАНХАЙ</h2>
+          <p class="sector-briefing-intro">Городской кластер разрушен. Пять секторов удерживают фрагменты сигнала. Исследуй каждую локацию и собери все данные.</p>
+          <div class="sector-briefing-alerts">
+            <article><b>01 / ИССЛЕДОВАНИЕ</b><strong>Пять локаций · пять фрагментов</strong><span>В каждой зоне есть интерактивная точка. Осмотри её и забери данные для архива Цефея.</span></article>
+            <article><b>02 / ПЕРЕМЕЩЕНИЕ</b><strong>Переходы между секторами</strong><span>Используй светящиеся маркеры выхода внизу экрана. Открытые узлы отмечаются на мини-карте.</span></article>
+            <article><b>03 / ИНТЕРФЕЙС</b><strong>Карта и инвентарь</strong><span>Мини-карта показывает текущую позицию и посещённые сектора. В инвентаре хранятся найденные фрагменты.</span></article>
+            <article><b>04 / ЗАВЕРШЕНИЕ</b><strong>Передача данных</strong><span>Когда соберёшь 5 из 5 фрагментов, активируется канал передачи Цефею.</span></article>
+          </div>
+          <div class="sector-briefing-hotkeys"><span><kbd>КЛИК</kbd> ИССЛЕДОВАТЬ</span><span><kbd>КАРТА</kbd> ПЕРЕХОД</span><span><kbd>ESC</kbd> ЗАКРЫТЬ ОКНО</span></div>
+          <div class="sector-briefing-footer"><span>СИМУЛЯЦИЯ ПРИОСТАНОВЛЕНА</span><button type="button" data-shanghai-continue>НАЧАТЬ ИССЛЕДОВАНИЕ <i>→</i></button></div>
+        </div>`;
+      document.body.appendChild(overlay);
+      requestAnimationFrame(() => overlay.classList.add('visible'));
+      overlay.querySelector('[data-shanghai-continue]')?.addEventListener('click', () => {
+        overlay.classList.add('closing');
+        window.setTimeout(() => { overlay.remove(); localStorage.setItem(key,'1'); resolve(); }, 260);
+      });
+    });
   }
 
   private resize() { this.renderer.resize(this.stage.clientWidth, this.stage.clientHeight); }
@@ -93,6 +159,8 @@ export class ShanghaiScene {
     const avatar = document.querySelector<HTMLElement>('.hud-avatar'); if (avatar) avatar.textContent = 'D';
     const hp = document.getElementById('hpText'); if (hp) hp.textContent = '100';
     const san = document.getElementById('sanText'); if (san) san.textContent = '100';
+    document.getElementById('healthFill')?.setAttribute('style','width:100%');
+    document.getElementById('sanityFill')?.setAttribute('style','width:100%');
     this.renderInventory();
     this.renderMap();
   }
@@ -100,7 +168,9 @@ export class ShanghaiScene {
   private bindControls() {
     document.getElementById('btnExit')?.addEventListener('click', () => { location.href = 'scenes.html'; });
     const mute = document.getElementById('btnMute');
-    if (mute) { mute.textContent = this.muted ? 'SFX OFF' : 'SFX ON'; mute.addEventListener('click', () => { this.muted = !this.muted; mute.textContent = this.muted ? 'SFX OFF' : 'SFX ON'; this.save(); }); }
+    if (mute) { mute.textContent = this.muted ? 'SFX OFF' : 'SFX ON'; mute.addEventListener('click', () => { this.muted = !this.muted; mute.textContent = this.muted ? 'SFX OFF' : 'SFX ON'; document.body.classList.toggle('audio-muted', this.muted); this.save(); if (this.muted) simAudio.stopAmbient(); else { simAudio.unlock(); simAudio.startAmbient(false, ZONES[this.state.zone].ambient); } }); }
+    window.addEventListener('pointerdown', () => { if (!this.diving) simAudio.unlock(); });
+    document.addEventListener('keydown', e => { if (this.diving || e.repeat) return; if (e.key === 'Escape') { document.getElementById('shanghaiBriefing')?.remove(); } else if (e.key.toLowerCase() === 'm') document.getElementById('miniMap')?.classList.toggle('expanded'); });
     document.getElementById('btnReset')?.addEventListener('click', () => {
       if (!window.confirm('Сбросить прохождение сектора Шанхай?')) return;
       localStorage.removeItem(SAVE_KEY); this.state = this.load(); void this.enter('ruins', true);
@@ -123,6 +193,8 @@ export class ShanghaiScene {
     simAudio.stopAmbient();
     if (animate) simAudio.whoosh(this.muted);
     this.setChrome();
+    this.stage.classList.toggle('zone-transition', animate);
+    window.setTimeout(() => this.stage.classList.remove('zone-transition'), 700);
     const label = document.getElementById('zoneLabel'); if (label) label.textContent = data.title;
     const sub = document.getElementById('zoneSub'); if (sub) sub.textContent = data.subtitle;
     const err = document.getElementById('stageError'); if (err) { err.hidden = ok; if (!ok) err.textContent = 'Нет кадра · ' + data.image; }
@@ -164,7 +236,8 @@ export class ShanghaiScene {
 
   private renderExits() {
     this.exits.innerHTML = '';
-    ORDER.filter(zone => zone !== this.state.zone).forEach(zone => {
+    const furthest = Math.max(...this.state.visited.map(id => ORDER.indexOf(id)), 0);
+    ORDER.filter(zone => zone !== this.state.zone && (this.state.visited.includes(zone) || ORDER.indexOf(zone) === furthest + 1)).forEach(zone => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'exit-btn open';
       button.style.left = (ORDER.indexOf(zone) % 2 === 0 ? 18 + ORDER.indexOf(zone) * 13 : 72 - ORDER.indexOf(zone) * 7) + '%';
@@ -189,11 +262,11 @@ export class ShanghaiScene {
       const id = this.state.evidence[i];
       const slot = document.createElement('button');
       slot.type = 'button'; slot.className = 'inv-slot' + (id ? ' filled' : ' empty');
-      slot.innerHTML = id ? '<span class="inv-slot-name">' + EVIDENCE[id].title + '</span>' : '<span>' + (i+1) + '</span>';
-      if (id) slot.title = EVIDENCE[id].detail;
+      slot.innerHTML = id ? '<span class="inv-slot-index">0' + (i+1) + '</span><span class="inv-slot-name">' + EVIDENCE[id].title + '</span>' : '<span>' + (i+1) + '</span>';
+      if (id) { slot.title = EVIDENCE[id].title + ' · ' + EVIDENCE[id].detail; slot.addEventListener('click', () => this.notify(EVIDENCE[id].title + ' · ' + EVIDENCE[id].detail)); }
       host.appendChild(slot);
     }
-    const count = document.getElementById('invCount'); if (count) count.textContent = this.state.evidence.length + '/12';
+    const count = document.getElementById('invCount'); if (count) count.textContent = this.state.evidence.length + '/5';
     const selected = document.getElementById('selectedCopy'); if (selected) selected.innerHTML = '<strong>' + (this.state.evidence.length ? 'ДАННЫЕ КЛАСТЕРА' : 'НЕТ ДАННЫХ') + '</strong><small>' + this.state.evidence.length + ' из 5 фрагментов получено</small>';
     const art = document.getElementById('selectedArt'); if (art) art.textContent = this.state.evidence.length ? '◈' : '—';
     const use = document.getElementById('btnUseItem') as HTMLButtonElement | null; if (use) use.disabled = true;
@@ -202,10 +275,11 @@ export class ShanghaiScene {
 
   private renderMap() {
     const mm = document.getElementById('miniMap'); if (!mm) return;
-    mm.innerHTML = '<div class="mm-title">КАРТА · SH-CL8</div><div class="mm-graph">' + ORDER.map((zone, i) =>
+    mm.innerHTML = '<div class="mm-title">КАРТА · SH-CL8 <span>' + this.state.visited.length + '/5</span></div><div class="mm-graph">' + ORDER.map((zone, i) =>
       (i ? '<div class="mm-edge ' + (this.state.visited.includes(zone) ? 'on' : '') + '"></div>' : '') +
-      '<button type="button" class="mm-n ' + (this.state.visited.includes(zone) ? 'vis' : '') + (this.state.zone === zone ? ' cur' : '') + '">' + (this.state.visited.includes(zone) ? ZONES[zone].title : '· · ·') + '</button>'
+      '<button type="button" data-zone="' + zone + '" class="mm-n ' + (this.state.visited.includes(zone) ? 'vis' : 'locked') + (this.state.zone === zone ? ' cur' : '') + '" ' + (!this.state.visited.includes(zone) ? 'disabled' : '') + '>' + (this.state.visited.includes(zone) ? (i+1) + ' · ' + ZONES[zone].title : '· · ·') + '</button>'
     ).join('') + '</div>';
+    mm.querySelectorAll<HTMLButtonElement>('[data-zone]').forEach(button => button.addEventListener('click', () => { const zone=button.dataset.zone as ZoneId; if (this.state.visited.includes(zone) && zone!==this.state.zone) void this.enter(zone); }));
   }
 
   private notify(message: string) {
