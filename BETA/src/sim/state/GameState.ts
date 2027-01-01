@@ -6,7 +6,12 @@ export type LocationId =
   | 'engawa'
   | 'genkan'
   | 'hall'
-  | 'storage';
+  | 'storage'
+  | 'sh_ruins'
+  | 'sh_garden'
+  | 'sh_fault'
+  | 'sh_metro'
+  | 'sh_channel';
 
 export type ItemId =
   | 'paper_lantern_shard'
@@ -26,7 +31,14 @@ export type ItemId =
   | 'warding_charm'
   | 'ember_lantern'
   | 'black_seed'
-  | 'stitched_mask';
+  | 'stitched_mask'
+  | 'sh_memory_shard'
+  | 'sh_root_sample'
+  | 'sh_signal_fragment'
+  | 'sh_transit_key'
+  | 'sh_witness_record'
+  | 'sh_access_token'
+  | 'sh_archive_core';
 
 export interface DroppedItem { id: ItemId; location: LocationId; x: number; y: number; }
 
@@ -72,13 +84,13 @@ function createGutterPattern(): Array<'short' | 'long'> {
   return pattern;
 }
 
-export function defaultState(): GameState {
+export function defaultState(initialLocation: LocationId = 'gate'): GameState {
   return {
-    location: 'gate',
+    location: initialLocation,
     inventory: [],
     droppedItems: [],
     flags: {},
-    visited: ['gate'],
+    visited: [initialLocation],
     selected: null,
     completed: false,
     ending: null,
@@ -95,12 +107,12 @@ export function defaultState(): GameState {
   };
 }
 
-export function loadState(): GameState {
+export function loadState(saveKey = SAVE_KEY, initialLocation: LocationId = 'gate'): GameState {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(saveKey);
     if (!raw) return defaultState();
     const p = JSON.parse(raw) as Partial<GameState>;
-    const defaults = defaultState();
+    const defaults = defaultState(initialLocation);
     const validGutterPattern = Array.isArray(p.gutterPattern) &&
       p.gutterPattern.length >= 4 && p.gutterPattern.length <= 5 &&
       p.gutterPattern.every(x => x === 'short' || x === 'long');
@@ -131,9 +143,9 @@ export function loadState(): GameState {
   }
 }
 
-export function saveState(s: GameState): void {
+export function saveState(s: GameState, saveKey = SAVE_KEY): void {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
+    localStorage.setItem(saveKey, JSON.stringify({
       location: s.location,
       inventory: s.inventory,
       droppedItems: s.droppedItems,
@@ -169,7 +181,7 @@ export function markSceneDone(): void {
   } catch { /* */ }
 }
 
-export function resetSim(): GameState {
-  localStorage.removeItem(SAVE_KEY);
-  return defaultState();
+export function resetSim(saveKey = SAVE_KEY, initialLocation: LocationId = 'gate'): GameState {
+  localStorage.removeItem(saveKey);
+  return defaultState(initialLocation);
 }
