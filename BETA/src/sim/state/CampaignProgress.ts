@@ -52,6 +52,7 @@ function summarize(results:Record<string,CampaignSectorResult>,runs:CampaignRun[
     totalUsed:records.reduce((s,x)=>s+(Number(x.used)||0),0),
     totalClues:records.reduce((s,x)=>s+(Number(x.clues)||0),0),
     totalSecrets:records.reduce((s,x)=>s+(Number(x.secrets)||0),0),
-    bestCardTier:Math.max(0,...records.map(x=>Number(x.gradeTier)||0)),
-    passTier:averageScore>=84?3:averageScore>=62?2:scoreCount?1:0,charms};
+    bestCardTier:Math.max(0,...records.map(x=>Math.min(6,Number(x.gradeTier)||0))),
+    // Campaign-wide profile unlocks are earned by an individual sector run, never by averaging unrelated sectors.
+    passTier:Math.max(0,...records.map(x=>Number(x.score)>=84?3:Number(x.score)>=62?2:Number(x.score)>0?1:0)),charms};
 }
