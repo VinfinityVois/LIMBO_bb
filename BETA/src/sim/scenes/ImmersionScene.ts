@@ -367,9 +367,7 @@ export class ImmersionScene {
             if (hasLantern) { this.state.selected = 'ember_lantern'; this.persistState(); this.useSelectedItem(); }
             else this.notify('Фонарь ещё не найден. Это действие станет доступно после находки.', 'info');
           } else if (action === 'map') {
-            this.renderMinimap();
-            document.getElementById('miniMap')?.classList.toggle('expanded');
-            this.notify('КАРТА SH-CL8 · пять локаций связаны единым маршрутом.', 'info');
+            this.showSectorRouteMap();
           }
           resolve();
         }, 260);
@@ -807,6 +805,7 @@ export class ImmersionScene {
       const key = e.key.toLowerCase();
       if (!document.getElementById('combatScreen')?.classList.contains('open')) {
         if (document.getElementById('simModal')?.classList.contains('open') || document.getElementById('spiderDialogue')) return;
+        if (key === 'm' && this.sector === 'shanghai') { this.showSectorRouteMap(); return; }
         if (key === 'e') { this.echo(); return; }
         if (key === 'q') { simAudio.call(this.state.muted); this.makeNoise('Ты окликнул кого-то в темноте.'); return; }
         if (key === 'r') { this.useSelectedItem(); return; }
@@ -2459,6 +2458,50 @@ export class ImmersionScene {
     const modal = document.getElementById('simModal');
     if (modal) { modal.hidden = false; modal.classList.add('open'); }
     document.body.classList.add('inspection-open');
+  }
+
+  private showSectorRouteMap() {
+    if (this.sector !== 'shanghai' || document.getElementById('shanghaiRouteMap')) return;
+    const overlay = document.createElement('section');
+    overlay.id = 'shanghaiRouteMap';
+    overlay.className = 'shanghai-route-map';
+    overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
+    const furthest = Math.max(...this.state.visited.map(id => this.locationOrder.indexOf(id)), 0);
+    const evidence = this.state.evidence || this.state.inventory.filter(id => id.startsWith('sh_'));
+    const cards = this.locationOrder.map((id,index) => {
+      const loc = LOCATIONS[id];
+      const visited = this.state.visited.includes(id);
+      const unlocked = index <= furthest + 1;
+      const current = this.state.location === id;
+      const itemForLocation: Partial<Record<LocationId,ItemId>> = {
+        sh_ruins:'sh_memory_shard', sh_garden:'sh_root_sample', sh_fault:'sh_signal_fragment',
+        sh_metro:'sh_transit_key', sh_channel:'sh_witness_record',
+      };
+      const found = !!itemForLocation[id] && (this.state.inventory.includes(itemForLocation[id]!) || !!this.state.flags['sh_took_' + itemForLocation[id]!.replace('sh_','')]);
+      return '<button type="button" class="sh-route-node ' + (current?'current ': '') + (visited?'visited ':'') + (!unlocked?'locked':'') + '" data-zone="' + id + '" ' + (!unlocked?'disabled':'') + '>' +
+        '<span class="sh-route-index">0' + (index+1) + '</span>' +
+        '<span class="sh-route-image" style="background-image:url(\'' + loc.image + '\')"></span>' +
+        '<span class="sh-route-copy"><b>' + loc.title + '</b><small>' + (current?'ТЕКУЩАЯ ЛОКАЦИЯ':visited?'ПОСЕЩЕНА':unlocked?'ДОСТУПНА':'ЗАБЛОКИРОВАНА') + '</small></span>' +
+        '<i class="sh-route-evidence ' + (found?'found':'') + '">' + (found?'ДАННЫЕ':'НЕТ ДАННЫХ') + '</i></button>' +
+        (index < this.locationOrder.length-1 ? '<div class="sh-route-link ' + (visited?'active':'') + '"><i></i></div>' : '');
+    }).join('');
+    overlay.innerHTML = '<div class="sh-route-backdrop" data-map-close></div>' +
+      '<div class="sh-route-panel"><button type="button" class="sh-route-close" data-map-close aria-label="Закрыть карту">×</button>' +
+      '<div class="sh-route-kicker">ЦЕФЕЙ · SH-CL8 · НАВИГАЦИОННЫЙ ПРОТОКОЛ</div>' +
+      '<h2>КАРТА КЛАСТЕРА</h2><p>Пять локаций связаны единым маршрутом. Можно вернуться в посещённый сектор или продолжить исследование следующего узла.</p>' +
+      '<div class="sh-route-progress"><span>ПОСЕЩЕНО · ' + this.state.visited.length + ' / 5</span><span>ДАННЫХ · ' + evidence.length + ' / 5</span></div>' +
+      '<div class="sh-route-list">' + cards + '</div>' +
+      '<div class="sh-route-footer"><span>ESC / M · ЗАКРЫТЬ КАРТУ</span><span>ДОСТУП ОПРЕДЕЛЯЕТСЯ ПРОГРЕССОМ СЕКТОРА</span></div></div>';
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => overlay.classList.add('visible'));
+    overlay.querySelectorAll('[data-map-close]').forEach(node => node.addEventListener('click', () => overlay.remove()));
+    overlay.querySelectorAll<HTMLButtonElement>('[data-zone]').forEach(button => button.addEventListener('click', () => {
+      const zone = button.dataset.zone as LocationId;
+      overlay.remove();
+      if (zone !== this.state.location) void this.go(zone);
+    }));
+    overlay.querySelector('.sh-route-close')?.focus();
   }
 
   private showCampaignRoute() {
