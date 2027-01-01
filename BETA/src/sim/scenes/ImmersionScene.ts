@@ -1119,12 +1119,12 @@ export class ImmersionScene {
     this.noiseEncounterPending = false;
     this.updateAwareness(2); this.state.sanity = Math.max(0,this.state.sanity-5);
     this.state.flags['encounter_' + kind] = true;
-    this.state.flags['encounter_' + kind + (this.sector === 'shanghai' ? '_entity' : '_yokai')] = true;
+    this.state.flags['encounter_' + kind + (this.sector === 'ryokan' ? '_yokai' : '_entity')] = true;
     this.persistState(); this.renderVitals();
     if (kind === 'light') simAudio.monsterBlind(this.state.muted);
     else if (kind === 'sound') simAudio.monsterListener(this.state.muted);
     else simAudio.monsterDweller(this.state.muted);
-    this.showSense('◉', this.sector === 'shanghai' ? 'Сигнал сущности движется в темноте' : 'Что-то движется в темноте',true); this.pulseMatrix('alert');
+    this.showSense('◉', this.sector === 'shanghai' ? 'Сигнал сущности движется в темноте' : this.sector === 'quiet' ? 'В тумане движется чужой силуэт' : 'Что-то движется в темноте',true); this.pulseMatrix('alert');
     this.showCreatureInScene();
     document.body.classList.remove('threat-kind-light','threat-kind-sound','threat-kind-dweller');
     document.body.classList.add('threat-active','threat-kind-' + kind);
@@ -3878,7 +3878,7 @@ export class ImmersionScene {
     this.noiseEncounterPending = true;
     this.noiseEncounterExpiresAt = this.noiseUntil;
     const caption = document.getElementById('soundCaption');
-    if (caption) caption.textContent = 'ШУМ · источник — ты';
+    if (caption) caption.textContent = this.sector === 'shanghai' ? 'СИГНАЛ · источник — ты' : this.sector === 'quiet' ? 'ЭХО · источник — ты' : 'ШУМ · источник — ты';
     const danger = document.getElementById('dangerValue');
     if (danger) danger.textContent = 'ПОВЫШЕНА';
     const fill = document.getElementById('dangerFill') as HTMLElement | null;
@@ -4404,7 +4404,7 @@ export class ImmersionScene {
     if (document.body.classList.contains('combat-active') || this.threatActive) return;
     const shadow = document.createElement('img');
     shadow.className = 'sanity-shadow';
-    shadow.src = this.sector === 'shanghai' ? '/assets/game/creatures/lodger.png' : '/assets/game/creatures/spider1.png';
+    shadow.src = this.sector === 'shanghai' ? '/assets/game/creatures/lodger.png' : this.sector === 'quiet' ? '/assets/game/creatures/strigoi.png' : '/assets/game/creatures/spider1.png';
     shadow.alt = '';
     shadow.draggable = false;
     shadow.setAttribute('aria-hidden','true');
@@ -4419,7 +4419,7 @@ export class ImmersionScene {
     const ghost = document.createElement('img');
     ghost.id = 'falsePresence';
     ghost.className = 'false-presence';
-    ghost.src = this.sector === 'shanghai' ? '/assets/game/creatures/listener.png' : '/assets/game/creatures/spider0.png';
+    ghost.src = this.sector === 'shanghai' ? '/assets/game/creatures/listener.png' : this.sector === 'quiet' ? '/assets/game/creatures/strigoi.png' : '/assets/game/creatures/spider0.png';
     ghost.alt = '';
     ghost.draggable = false;
     ghost.setAttribute('aria-hidden','true');
@@ -4474,6 +4474,10 @@ export class ImmersionScene {
       light: ['«Вспышка осталась в журнале. Я знаю, где ты».','«Свет выдал координаты, но не имя».','«Я приближаюсь по оставшемуся следу».'],
       sound: ['«Каждый шум — это ещё один адрес».','«Город передал мне твой голос».','«Твои шаги повторяются в пустых вагонах».'],
       dweller: ['«Разлом смещает тебя раньше, чем ты делаешь шаг».','«Маршрут всегда ведёт обратно к пустоте».','«Пять секторов. Ни одного выхода».'],
+    } : this.sector === 'quiet' ? {
+      light: ['«Тень идёт, хотя часы неподвижны».','«Пламя не согревает. Оно только показывает».','«Не смотри, что стоит за тобой в отражении».'],
+      sound: ['«В палате кто-то повторяет твой вдох».','«Тишина здесь тоже звучит».','«Я слышу шаги, которых ещё не было».'],
+      dweller: ['«Ты уже лежал в этой палате».','«В склепе нет имён, только время».','«Полночь не отпускает тех, кто проснулся».'],
     } : {
       light: ['«Не гаси свет. Я почти вспомнил твоё лицо».','«Ты несёшь маленькое солнце. Оно пахнет страхом».','«Остановись. Я хочу посмотреть на тебя».'],
       sound: ['«Тише. Я слышу, как ты думаешь».','«Ты повторил этот вдох. В прошлый раз он был последним».','«Не оборачивайся. Я уже стою за твоим голосом».'],
@@ -4507,7 +4511,7 @@ export class ImmersionScene {
       if (progress >= 1) {
         clearInterval(this.threatApproachTimer as number);
         this.threatApproachTimer = 0;
-        this.showSense('◉', this.sector === 'shanghai' ? 'Сущность вошла в радиус контакта.' : 'Оно уже слишком близко.',true);
+        this.showSense('◉', this.sector === 'shanghai' ? 'Сущность вошла в радиус контакта.' : this.sector === 'quiet' ? 'Силуэт вышел из тумана.' : 'Оно уже слишком близко.',true);
         if (this.threatKind === 'light') simAudio.monsterBlind(this.state.muted);
         else if (this.threatKind === 'sound') simAudio.monsterListener(this.state.muted);
         else simAudio.monsterDweller(this.state.muted);
