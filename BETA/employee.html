@@ -9,18 +9,6 @@
 <link rel="stylesheet" href="css/mobile-performance.css">
 <link rel="stylesheet" href="css/limbo-branding.css">
   <link rel="stylesheet" href="css/employee-mobile-final.css">
-<style>
-.employee-issued-card{display:flex;align-items:center;gap:18px;margin:0 0 1rem;padding:16px 18px;border:1px solid rgba(0,212,232,.28);background:linear-gradient(110deg,rgba(8,28,40,.92),rgba(5,12,20,.96));box-shadow:inset 0 0 26px rgba(0,212,232,.04)}
-.employee-issued-card[hidden]{display:none!important}
-.employee-issued-card-art{width:112px;height:138px;flex:none;display:grid;place-items:center;border:1px solid rgba(0,212,232,.2);background:radial-gradient(ellipse,rgba(0,212,232,.12),rgba(0,0,0,.2))}
-.employee-issued-card-art img{width:100%;height:100%;object-fit:contain;padding:7px;filter:drop-shadow(0 5px 16px rgba(0,212,232,.18))}
-.employee-issued-card-copy{display:flex;flex-direction:column;gap:8px;min-width:0}
-.employee-issued-card-copy small{font:600 8px var(--font-mono);letter-spacing:.16em;color:var(--cyan)}
-.employee-issued-card-copy b{font:700 1rem var(--font-display);letter-spacing:.08em;color:#e5f4f5}
-.employee-issued-card-copy span{font:600 9px var(--font-mono);letter-spacing:.1em;color:#9eb7c1}
-.employee-issued-card-copy em{font:600 10px var(--font-mono);font-style:normal;color:var(--green)}
-@media(max-width:600px){.employee-issued-card{gap:12px;padding:12px}.employee-issued-card-art{width:82px;height:104px}.employee-issued-card-copy b{font-size:.82rem}}
-</style>
 </head>
 <body class="employee-page">
 <div class="noise"></div><div class="scanlines"></div><div class="vignette"></div>
@@ -70,10 +58,6 @@
   <section class="collection-section" id="section-medals" hidden><div class="section-heading"><div><small>// ACHIEVEMENT REGISTER</small><h2>ДОСТИЖЕНИЯ</h2><p>Десять глав истории. Карточка открывается после завершения соответствующей главы.</p></div><span class="section-count" id="medalCount">0 / 10</span></div><div class="collection-grid medal-grid" id="medalGrid"></div></section>
   <section class="collection-section" id="section-passes" hidden><div class="section-heading"><div><small>// SECURITY CLEARANCE</small><h2>КАРТЫ ДОПУСКА</h2><p>Оценки за прохождение сектора и пропуска, полученные в симуляции.</p></div><span class="section-count" id="passCount">0 / 10</span></div><div class="subsection-title">ОЦЕНКИ ПРОХОЖДЕНИЯ <span>F — S</span></div><div class="pass-grid" id="gradeGrid"></div><div class="subsection-title">ПРОПУСКИ СИМУЛЯЦИИ <span>RK / CAMPAIGN</span></div><div class="pass-grid sim-pass-grid" id="simPassGrid"></div></section>
   <section class="collection-section" id="section-characters" hidden><div class="section-heading"><div><small>// PERSONAL CHARMS</small><h2>БРЕЛОКИ И КАРТОЧКИ</h2><p>Коллекционные карточки персонажей и сотрудников. Неоткрытые позиции ждут появления в истории.</p></div><span class="section-count" id="charmCount">0 / 6</span></div>
-   <article class="employee-issued-card" id="employeeIssuedCard" hidden>
-    <div class="employee-issued-card-art"><img id="employeeIssuedCardImage" src="assets/game/items/card1.png" alt="Карточка сотрудника"></div>
-    <div class="employee-issued-card-copy"><small>ЦЕФЕЙ · ПЕРСОНАЛЬНАЯ КАРТОЧКА</small><b id="employeeIssuedCardTitle">КАРТОЧКА СОТРУДНИКА</b><span id="employeeIssuedCardMeta">ОЖИДАНИЕ ДАННЫХ СЕКТОРА</span><em id="employeeIssuedCardScore"></em></div>
-   </article>
    <div class="charm-grid" id="charmGrid"></div></section>
   <section class="collection-section" id="section-monsters" hidden><div class="section-heading"><div><small>// ENTITY DATABASE</small><h2>БЕСТИАРИЙ</h2><p>Зафиксированные формы, поведенческие особенности и стадии контакта.</p></div><span class="section-count" id="monsterCount">0 / 4</span></div><div class="creature-grid" id="creatureGrid"></div></section>
   <section class="collection-section" id="section-items" hidden><div class="section-heading"><div><small>// OBJECT STORAGE</small><h2>ПРЕДМЕТЫ</h2><p>Реестр находок, инструментов и объектов, обнаруженных в ходе симуляций.</p></div><span class="section-count" id="itemCount">0 / 0</span></div><div class="collection-grid item-grid" id="itemGrid"></div></section>
@@ -87,20 +71,8 @@
 const $=id=>document.getElementById(id),read=(k,d={})=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
 const showSection=name=>{const sections=document.querySelectorAll('.overview-section,.collection-section');const target=document.getElementById('section-'+name);if(!target)return;sections.forEach(section=>{const active=section===target;section.hidden=!active;section.setAttribute('aria-hidden',String(!active));});document.querySelectorAll('.side-link').forEach(button=>button.classList.toggle('active',button.dataset.section===name));document.querySelectorAll('.quick-collections [data-section]').forEach(button=>button.classList.toggle('active',button.dataset.section===name));target.scrollTop=0;window.scrollTo({top:0,behavior:'instant'});};
 document.addEventListener('click',event=>{const button=event.target.closest('[data-section]');if(!button)return;event.preventDefault();showSection(button.dataset.section);},{capture:true});
-const sectorStates=[
- {id:'RK-01',name:'РЁКАН',state:read('limbo_sim_ryokan_v1',{})},
- {id:'SH-CL8',name:'ШАНХАЙ',state:read('limbo_sim_shanghai_full_v1',{})},
- {id:'QP-BRK',name:'ТИХОЕ МЕСТО',state:read('limbo_sim_quiet_v1',{})}
-];
-const state=sectorStates[0].state,archive=read('limbo_campaign_archive_v1',{results:{},averageScore:0,passTier:0,bestCardTier:0}),personalNotes=read('limbo_employee_notes_v1',[]);
-const flags=Object.assign({},...sectorStates.map(x=>x.state.flags||{}));
-const inventory=sectorStates.flatMap(x=>Array.isArray(x.state.inventory)?x.state.inventory:[]);
-const dropped=sectorStates.flatMap(x=>Array.isArray(x.state.droppedItems)?x.state.droppedItems:[]);
-const visited=Array.from(new Set(sectorStates.flatMap(x=>Array.isArray(x.state.visited)?x.state.visited:[])));
-const personnelCard=read('limbo_character_card_latest',null)
- || read('limbo_character_card_SHCL8',null)
- || read('limbo_character_card_QPBRK',null)
- || read('limbo_character_card_RK01',null);
+const state=read('limbo_sim_ryokan_v1'),archive=read('limbo_campaign_archive_v1',{results:{},averageScore:0,passTier:0,bestCardTier:0}),personalNotes=read('limbo_employee_notes_v1',[]);
+const flags=state.flags||{},inventory=Array.isArray(state.inventory)?state.inventory:[],dropped=Array.isArray(state.droppedItems)?state.droppedItems:[],visited=Array.isArray(state.visited)?state.visited:[];
 const latestResults=archive.results&&typeof archive.results==='object'?Object.entries(archive.results):[],runs=Array.isArray(archive.runs)?archive.runs:latestResults.map(([sectorId,r])=>({...r,sectorId,legacy:true})),sectorDone=runs.length,sectorCount=Array.isArray(archive.completedSectors)?archive.completedSectors.length:latestResults.length;
 const historicalItems=new Set(runs.flatMap(r=>r.items||[])),historicalStudied=new Set(runs.flatMap(r=>r.studiedItems||[])),historicalClues=new Set([...runs.flatMap(r=>r.clueNames||[]),...(Array.isArray(personalNotes)?personalNotes.map(n=>n.flag):[])]),personalNoteMap=new Map((Array.isArray(personalNotes)?personalNotes:[]).map(n=>[n.flag,n])),historicalSecrets=new Set(runs.flatMap(r=>r.secretNames||[])),historicalEncounters=new Set(runs.flatMap(r=>r.encounters||[]));
 const collected=(...ids)=>ids.some(id=>!!(flags['collected_'+id]||flags['took_'+id]||flags['crafted_'+id]||inventory.includes(id)||dropped.some(x=>x&&x.id===id)||historicalItems.has(id)));
@@ -109,18 +81,6 @@ const chapters=Array.from({length:10},(_,i)=>({name:'ГЛАВА '+String(i).padS
 const grades=[['F','assets/game/items/F.png'],['E','assets/game/items/Е.png'],['D','assets/game/items/D.png'],['C','assets/game/items/С.png'],['B','assets/game/items/В.png'],['A','assets/game/items/А.png'],['S','assets/game/items/S.png']];
 const bestScore=runs.reduce((best,r)=>Math.max(best,Number(r.score)||0),0),gradeThresholds=[0,40,52,68,82,92,98],gradeOpen=i=>runs.some(r=>r.grade===grades[i][0]||(!r.grade&&Number(r.score)>=gradeThresholds[i]&&(i===6?Number(r.score)<=100:Number(r.score)<gradeThresholds[i+1])));
 const passTier=Math.max(0,Math.min(3,Number(archive.passTier)||0)),cardTier=sectorDone?Math.max(0,Math.min(6,Number(archive.bestCardTier)||0)):0,hasRunCharmLedger=runs.length>0&&runs.every(r=>Array.isArray(r.charms)),ownedCharms=new Set(hasRunCharmLedger?runs.flatMap(r=>r.charms||[]):(Array.isArray(archive.charms)?archive.charms:[]));
-if(sectorDone||personnelCard){
- const cardPanel=$('employeeIssuedCard'),cardImage=$('employeeIssuedCardImage'),cardTitle=$('employeeIssuedCardTitle'),cardMeta=$('employeeIssuedCardMeta'),cardScore=$('employeeIssuedCardScore');
- const savedCardPath=String(personnelCard?.card||'').match(/card[1-6]\.png/i)?.[0];
- const issuedTier=Math.max(1,Math.min(6,Number(archive.bestCardTier)||Number(savedCardPath?.match(/[1-6]/)?.[0])||cardTier||1));
- const latestSector=personnelCard?.sector||archive.completedSectors?.[archive.completedSectors.length-1]||'—';
- const sectorNames={'RK-01':'РЁКАН','SH-CL8':'ШАНХАЙ','QP-BRK':'ТИХОЕ МЕСТО'};
- if(cardPanel)cardPanel.hidden=false;
- if(cardImage)cardImage.src='assets/game/items/'+(savedCardPath||('card'+issuedTier+'.png'));
- if(cardTitle)cardTitle.textContent=personnelCard?.subject||'СОТРУДНИК A-00';
- if(cardMeta)cardMeta.textContent='КАРТОЧКА '+issuedTier+' / 6 · '+(sectorNames[latestSector]||latestSector);
- if(cardScore)cardScore.textContent=(personnelCard?.grade||'АРХИВ ЦЕФЕЯ')+' · '+(Number(personnelCard?.score)||Number(archive.averageScore)||0)+'/100';
-}
 const simPasses=[1,2,3].map((n)=>({name:'ПРОПУСК СИМУЛЯЦИИ B'+n,sub:'CAMPAIGN CLEARANCE / '+n,desc:['Базовый пропуск RK. Выдаётся после первого подтверждённого завершения сектора — независимо от оценки. Разрешает переход к следующему этапу кампании.','Усиленный пропуск. Выдаётся, если средняя оценка всех сохранённых прохождений достигла 62/100. Подтверждает устойчивое исследование и сбор свидетельств.','Полный пропуск. Выдаётся при средней оценке кампании от 84/100. Открывает максимальный уровень допуска в текущем протоколе.'][n-1],open:sectorDone>0&&passTier>=n,image:'assets/game/items/b'+n+'.png',condition:['Завершить сектор хотя бы один раз','Средняя оценка кампании ≥ 62','Средняя оценка кампании ≥ 84'][n-1],outcome:['Любая концовка, если сектор закрыт и отчёт сформирован.','Среднее арифметическое всех повторных прохождений — 62/100 или выше.','Среднее арифметическое всех повторных прохождений — 84/100 или выше.'][n-1]}));
 const charmDefs=[
 {name:'МИКО · ДЕЖУРНАЯ',sub:'CHARM 01 · THE HOUSEKEEPER',desc:'Миниатюрный образ девушки, которая будто бы знает планировку рёкана лучше его создателей. Временная легенда персонажа: Мико появляется в чужих воспоминаниях и оставляет метки у дверей.',condition:'Завершить сектор с концовкой «Канал очищен» либо набрать не менее 65 баллов.',chance:32,eligible:runs.some(r=>r.ending==='clear'||Number(r.score)>=65)},
@@ -153,36 +113,12 @@ const itemData=[
 {id:'warding_charm',image:'amulet.png',name:'Тихий оберег',desc:'Осколок фонаря, обмотанный шёлком. На бумаге проступил знак, которого раньше не было.',property:'Расходуемый предмет. Возвращает 20 единиц рассудка; также нужен для второго шага стабилизации якоря.'},
 {id:'ember_lantern',image:'lantern.png',name:'Тлеющий фонарь',desc:'Спичка обожгла край бумаги, но не погасла. Внутри дрожит слабый огонёк.',property:'Расходуемый предмет. Возвращает 12 единиц рассудка. Свет помогает удержать мысли и может отпугнуть сущность.'},
 {id:'black_seed',image:'black_seed.png',name:'Чёрное семя',desc:'Маленькое семя, покрытое маслянистой плёнкой. Оно пульсирует в такт сердцу, хотя ты не касаешься его.',property:'Опасный предмет. Под плёнкой видны живые жилки. Взятие и применение могут снизить рассудок и повлиять на концовку.'},
-{id:'stitched_mask',image:'doll.png',name:'Сшитая маска',desc:'Детская маска из сырой бумаги. Глазницы зашиты чёрной нитью. На внутренней стороне свежая надпись: «НЕ НАДЕВАЙ».',property:'Опасный предмет. Надевание постепенно снижает рассудок, но открывает особые голоса и реакции. Можно снять.'},
-{id:'sh_memory_shard',sector:'SH-CL8',icon:'◇',name:'Осколок памяти',desc:'Кристаллизованный пакет аварийного архива с фрагментами маршрутов эвакуации и идентификатором D-63.',property:'Архивный фрагмент. Объединяется с корневым отпечатком в сводный архив.'},
-{id:'sh_root_sample',sector:'SH-CL8',icon:'⌁',name:'Корневой отпечаток',desc:'Биометрический ключ биосферы. Корневая сеть запомнила структуру ладони и реагирует на пульс.',property:'Компонент сводного архива SH-CL8.'},
-{id:'sh_signal_fragment',sector:'SH-CL8',icon:'∿',name:'Фрагмент сигнала',desc:'Повреждённый пакет телеметрии из эпицентра разлома с подписью кластера SH-CL8.',property:'Соединяется с транспортным ключом для создания токена доступа.'},
-{id:'sh_transit_key',sector:'SH-CL8',icon:'⚿',name:'Транспортный ключ SH-08',desc:'Сервисный ключ аварийной линии метро. Его кодировка совпадает с фрагментом сигнала.',property:'Компонент токена доступа SH-CL8.'},
-{id:'sh_witness_record',sector:'SH-CL8',icon:'▤',name:'Запись свидетеля',desc:'Последний кадр наблюдения: человек стоит за стеклом, хотя камера установлена снаружи.',property:'Свидетельство кластера SH-CL8.'},
-{id:'sh_access_token',sector:'SH-CL8',icon:'⬡',name:'Токен доступа SH-CL8',desc:'Транспортный ключ синхронизирован с телеметрией разлома.',property:'Открывает центральный архивный шлюз.'},
-{id:'sh_archive_core',sector:'SH-CL8',icon:'▣',name:'Сводный архив',desc:'Память сектора объединена с биометрией биосферы. Пакет содержит пять координат.',property:'Передаётся Цефею через архивный шлюз.'},
-{id:'qp_water_sample',sector:'QP-BRK',icon:'◍',name:'Проба озёрной воды',desc:'Вода не отражает небо. В пробирке она медленно поднимается вверх.',property:'Компонент сосуда памяти.'},
-{id:'qp_tomb_glyph',sector:'QP-BRK',icon:'✣',name:'Отпечаток надгробной плиты',desc:'Снятый с камня глиф похож на часть часового механизма.',property:'Соединяется с шестернёй башни для создания ключа полуночи.'},
-{id:'qp_patient_tag',sector:'QP-BRK',icon:'▤',name:'Бирка пациента',desc:'Металлическая бирка без имени. Вместо имени выбито 00:00.',property:'Компонент сосуда памяти.'},
-{id:'qp_clock_gear',sector:'QP-BRK',icon:'⚙',name:'Зубчатое колесо башни',desc:'Механизм остановился в момент полуночи. На внутреннем кольце вырезан тот же глиф.',property:'Соединяется с надгробным глифом для создания ключа полуночи.'},
-{id:'qp_lantern_vial',sector:'QP-BRK',icon:'♧',name:'Холодное пламя',desc:'Свет в стеклянной колбе не согревает. При приближении к воде он вытягивается к склепам.',property:'Артефакт сектора QP-BRK.'},
-{id:'qp_medical_record',sector:'QP-BRK',icon:'▧',name:'История последней ночи',desc:'Карта пациента описывает ночь, которая повторялась шесть раз.',property:'Архивная запись санатория.'},
-{id:'qp_crypt_rubbing',sector:'QP-BRK',icon:'◫',name:'Отпечаток склепа',desc:'Рисунок изнутри саркофага совпадает с надгробным глифом.',property:'Артефакт для исследования склепа.'},
-{id:'qp_midnight_key',sector:'QP-BRK',icon:'⚿',name:'Ключ полуночи',desc:'Глиф надгробия и механизм башни сложились в ключ.',property:'Открывает то, что было закрыто в QP-BRK.'},
-{id:'qp_memory_vial',sector:'QP-BRK',icon:'◉',name:'Сосуд памяти',desc:'Бирка пациента и озёрная вода удерживают один и тот же момент.',property:'Финальный архивный пакет QP-BRK.'}
+{id:'stitched_mask',image:'doll.png',name:'Сшитая маска',desc:'Детская маска из сырой бумаги. Глазницы зашиты чёрной нитью. На внутренней стороне свежая надпись: «НЕ НАДЕВАЙ».',property:'Опасный предмет. Надевание постепенно снижает рассудок, но открывает особые голоса и реакции. Можно снять.'}
 ];
 const itemKeyMap={};
-const items=itemData.map(x=>({...x,image:x.image?'assets/game/items/'+x.image:'',sub:'ОБЪЕКТ / '+(x.sector||'RK-01'),open:collected(x.id)||flags['found_'+x.id],studied:!!(flags['studied_'+x.id]||historicalStudied.has(x.id)),condition:'Обнаружить предмет в симуляции'}));
-const clues=[
-['note_read','Записка о суставном скрипе'],['clue_note_gate','Записка у водостока'],['clue_note_garden','Записка под камнем'],['clue_note_engawa','Записка под карнизом'],['clue_note_storage','Записка у якоря'],['clue_key_halves','Подсказка о половинах ключа'],['threaded_note','Записка о шёлковой нити'],['clue_rain_rhythm','Ритм дождя'],['clue_shadow_warning','Предупреждение о тени'],['clue_echo_answered','Ответ эха'],
-['sh_clue_dead_terminal','Сигнал ушёл ниже уровня улиц'],['sh_clue_greenhouse','Биометрический контур'],['sh_clue_carriage','Последняя запись линии 08'],['sh_clue_echo_answered','Пять отражений сигнала'],
-['qp_clue_lake_marker','Силуэт без отражения'],['qp_clue_grave_note','Могила, открывающаяся в несуществующий час'],['qp_clue_patient_file','История пациента 00:00'],['qp_clue_tower_inscription','Башня удерживает повторяющийся момент'],['qp_clue_village_well','Ответ в безмолвном посёлке'],['qp_clue_hall_mirror','Отражение пустой палаты'],['qp_clue_echo_answered','Ответ эха QP-BRK']
-];
-const secrets=[
-['easter_mirror','Отражение из другого времени','assets/game/items/mirror_shard.png'],['spider_recognized','Дзёрогумо узнала тебя','assets/game/creatures/spider0.png'],['spider_story_heard','История Дзёрогумо','assets/game/creatures/spider1.png'],['spider_thread_given','Нить, отданная Дзёрогумо','assets/game/items/rope.png'],['heard_steps','Шаги над потолком','assets/game/items/letter.png'],['mask_voice_known','Голос из маски','assets/game/items/doll.png'],
-['sh_channel_clean','Очищенный канал SH-CL8','assets/game/items/letter.png'],['sh_channel_bound','Закреплённая связь SH-CL8','assets/game/items/letter.png'],['sh_channel_damaged','Повреждённый переход SH-CL8','assets/game/items/letter.png'],
-['qp_loop_stopped','Повторение остановлено QP-BRK','assets/game/items/letter.png'],['qp_moment_bound','Момент закреплён QP-BRK','assets/game/items/letter.png'],['qp_archive_damaged','Архив повреждён QP-BRK','assets/game/items/letter.png']
-];
+const items=itemData.map(x=>({...x,image:'assets/game/items/'+x.image,sub:'ОБЪЕКТ / RK-01',open:collected(x.id)||flags['found_'+x.id],studied:!!(flags['studied_'+x.id]||historicalStudied.has(x.id)),condition:'Обнаружить предмет в симуляции'}));
+const clues=[['note_read','Записка о суставном скрипе'],['clue_note_gate','Записка у водостока'],['clue_note_garden','Записка под камнем'],['clue_note_engawa','Записка под карнизом'],['clue_note_storage','Записка у якоря'],['clue_key_halves','Подсказка о половинах ключа'],['threaded_note','Записка о шёлковой нити'],['clue_rain_rhythm','Ритм дождя'],['clue_shadow_warning','Предупреждение о тени'],['clue_echo_answered','Ответ эха']];
+const secrets=[['easter_mirror','Отражение из другого времени','assets/game/items/mirror_shard.png'],['spider_recognized','Дзёрогумо узнала тебя','assets/game/creatures/spider0.png'],['spider_story_heard','История Дзёрогумо','assets/game/creatures/spider1.png'],['spider_thread_given','Нить, отданная Дзёрогумо','assets/game/items/rope.png'],['heard_steps','Шаги над потолком','assets/game/items/letter.png'],['mask_voice_known','Голос из маски','assets/game/items/doll.png']];
 const clueImages={note_read:'letter.png',clue_note_gate:'letter.png',clue_note_garden:'letter.png',clue_note_engawa:'letter.png',clue_note_storage:'letter.png',clue_key_halves:'key_half_1.png',threaded_note:'rope.png',clue_rain_rhythm:'bell.png',clue_shadow_warning:'spider1.png',clue_echo_answered:'mirror_shard.png'};
 const lore=[...clues.map(([k,n])=>({name:n,sub:'ПОДСКАЗКА / RK-01',desc:personalNoteMap.get(k)?.text||'Фрагмент записей, восстановленный из событий симуляции.',open:!!(flags[k]||historicalClues.has(n)),image:'assets/game/items/'+(clueImages[k]||'letter.png'),condition:'Обнаружить соответствующую записку'})),...secrets.map(([k,n,image])=>({name:n,sub:'СЮЖЕТНЫЙ СЛЕД',desc:'Скрытая запись, отражающая необязательную деталь истории.',open:!!(flags[k]||historicalSecrets.has(n)),image:image||'assets/game/items/letter.png',condition:'Открыть сюжетный след'}))];
 const loreCount=items.filter(x=>x.open).length+lore.filter(x=>x.open).length,loreTotal=items.length+lore.length,lorePct=Math.round(loreCount/loreTotal*100);
