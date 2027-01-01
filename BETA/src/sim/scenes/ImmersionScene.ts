@@ -2478,9 +2478,40 @@ export class ImmersionScene {
       const next = document.createElement('button');
       next.type = 'button';
       next.className = 'inspection-action primary ending-good';
-      next.textContent = 'ПРОДОЛЖИТЬ · ОТКРЫТЬ КАРТУ СЕКТОРОВ';
-      next.setAttribute('aria-label', 'Открыть карту секторов в новом окне');
-      next.addEventListener('click', () => { window.open('/campaign-map.html?from=RK-01&focus=SH-CL8', '_blank', 'noopener,noreferrer'); });
+      next.textContent = 'ПРОДОЛЖИТЬ · К КАРТЕ СЕКТОРОВ';
+      next.setAttribute('aria-label', 'Открыть карту секторов внутри симуляции');
+      next.addEventListener('click', () => {
+        if (document.getElementById('campaignRouteOverlay')) return;
+        const overlay = document.createElement('section');
+        overlay.id = 'campaignRouteOverlay';
+        overlay.className = 'campaign-route-overlay';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.innerHTML = `
+          <div class="campaign-route-backdrop" data-route-close></div>
+          <div class="campaign-route-window">
+            <button type="button" class="campaign-route-close" data-route-close aria-label="Закрыть карту">×</button>
+            <div class="campaign-route-kicker">ЦЕФЕЙ · НАВИГАЦИОННЫЙ ПРОТОКОЛ · ТОМ 01</div>
+            <h2>МАРШРУТ ПОГРУЖЕНИЯ</h2>
+            <p>Сектор RK-01 закрыт. Следующая точка маршрута — городской кластер SH-CL8.</p>
+            <div class="campaign-route-cards">
+              <article class="campaign-route-card complete"><span>01 · RK-01</span><b>РЁКАН</b><small>ПРОЙДЕН · АРХИВ СОХРАНЁН</small></article>
+              <div class="campaign-route-connector"></div>
+              <article class="campaign-route-card available"><span>02 · SH-CL8</span><b>ШАНХАЙ</b><small>ДОСТУПЕН · 5 ЛОКАЦИЙ</small></article>
+              <div class="campaign-route-connector locked"></div>
+              <article class="campaign-route-card locked"><span>03 · QP-BRK</span><b>ТИХОЕ МЕСТО</b><small>ЗАБЛОКИРОВАН</small></article>
+            </div>
+            <div class="campaign-route-actions">
+              <button type="button" class="campaign-route-start">ПОГРУЗИТЬСЯ В ШАНХАЙ <i>→</i></button>
+              <button type="button" class="campaign-route-stay" data-route-close>ОСТАТЬСЯ В ОТЧЁТЕ</button>
+            </div>
+          </div>`;
+        document.body.appendChild(overlay);
+        requestAnimationFrame(() => overlay.classList.add('visible'));
+        overlay.querySelectorAll('[data-route-close]').forEach(el => el.addEventListener('click', () => overlay.remove()));
+        overlay.querySelector('.campaign-route-start')?.addEventListener('click', () => { window.location.href = 'sim.html?scene=shanghai'; });
+        overlay.querySelector('.campaign-route-start')?.focus();
+      });
       actions.appendChild(next);
       const replay = document.createElement('button');
       replay.type = 'button';
