@@ -2468,7 +2468,7 @@ export class ImmersionScene {
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
     const furthest = Math.max(...this.state.visited.map(id => this.locationOrder.indexOf(id)), 0);
-    const evidence = this.state.evidence || this.state.inventory.filter(id => id.startsWith('sh_'));
+    const evidence = this.state.inventory.filter(id => id.startsWith('sh_'));
     const cards = this.locationOrder.map((id,index) => {
       const loc = LOCATIONS[id];
       const visited = this.state.visited.includes(id);
