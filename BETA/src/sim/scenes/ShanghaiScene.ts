@@ -72,6 +72,7 @@ export class ShanghaiScene {
       window.setTimeout(() => overlay.classList.add('out'), 950);
       window.setTimeout(() => overlay.classList.remove('active', 'out'), 1650);
     }
+    simAudio.setLocked(false);
     this.notify('Кластер 08 · связь нестабильна');
   }
 
