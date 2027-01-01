@@ -1308,7 +1308,12 @@ export class ImmersionScene {
     const count = document.getElementById('thoughtJournalCount');
     const list = document.getElementById('thoughtJournalList');
     const memories = this.state.memories || [];
-    const notes: Array<[string,string]> = [
+    const notes: Array<[string,string]> = this.sector === 'shanghai' ? [
+      ['Запись погасшего терминала', 'sh_clue_dead_terminal'],
+      ['Запись смотрителя зелёного купола', 'sh_clue_greenhouse'],
+      ['Чёрный ящик линии 08', 'sh_clue_carriage'],
+      ['Ответ сигнала', 'sh_clue_echo_answered']
+    ] : [
       ['Записка кокэси', 'note_read'],
       ['Записка у водостока', 'clue_note_gate'],
       ['Записка под камнем', 'clue_note_garden'],
@@ -1320,7 +1325,14 @@ export class ImmersionScene {
       ['Ответ эха', 'clue_echo_answered']
     ];
     const noteRows = notes.filter(([,flag]) => !!this.state.flags[flag]).map(([label]) => label);
-    const easterLabels: Record<string,string> = {
+    const easterLabels: Record<string,string> = this.sector === 'shanghai' ? {
+      sh_clue_dead_terminal: 'Сигнал ушёл ниже уровня улиц',
+      sh_clue_greenhouse: 'Биометрический контур',
+      sh_clue_carriage: 'Последняя запись линии 08',
+      sh_channel_clean: 'Канал SH-CL8 очищен',
+      sh_channel_bound: 'Связь с кластером закреплена',
+      sh_channel_damaged: 'Канал закрыт с повреждениями'
+    } : {
       easter_mirror: 'Отражение из другого времени',
       spider_recognized: 'Дзёрогумо узнала тебя',
       spider_story_heard: 'История Дзёрогумо',
@@ -1361,7 +1373,13 @@ export class ImmersionScene {
     const studiedFacts = (Object.keys(ITEMS) as ItemId[])
       .filter(id => !!this.state.flags['studied_' + id])
       .map(id => ITEMS[id].name + ': предмет изучен. ' + ITEMS[id].examine);
-    const facts = [
+    const facts = this.sector === 'shanghai' ? [
+      ...studiedFacts,
+      ...(this.state.flags.sh_archive_uploaded ? ['Архив SH-CL8: два пакета переданы Цефею; пять локаций синхронизированы.'] : []),
+      ...(this.state.flags.sh_combat_signal_fragment_used ? ['Сигнальный фрагмент применён в бою и сохранился в инвентаре.'] : []),
+      ...(this.state.flags.sh_combat_transit_key_used ? ['Транспортный ключ применён для тактического сброса атаки.'] : []),
+      ...(this.state.flags.sh_combat_witness_record_used ? ['Запись свидетеля расшифрована во время контакта.'] : [])
+    ] : [
       ...studiedFacts,
       ...(this.state.flags.black_seed_taken || this.state.flags.took_black_seed ? ['Чёрное семя: опасный объект найден. При контакте снижает рассудок; изучение показывает живые жилки под плёнкой.'] : []),
       ...(this.state.flags.used_black_seed ? ['Чёрное семя применено. Последствия применения отмечены в журнале состояния.'] : []),
@@ -1521,10 +1539,18 @@ export class ImmersionScene {
 
   private echo() {
     simAudio.call(this.state.muted);
-    this.makeNoise('Ты посылаешь короткое эхо по помещению. Ответ приходит не сразу.');
-    this.state.flags.used_echo=true;
-    if(!this.state.flags.clue_echo_answered && this.state.visited.length>=3 && Math.random()<.22){
-      this.state.flags.clue_echo_answered=true;
+    this.makeNoise(this.sector === 'shanghai'
+      ? 'Ты отправляешь короткий импульс по городскому каналу. Ответ возвращается с задержкой.'
+      : 'Ты посылаешь короткое эхо по помещению. Ответ приходит не сразу.');
+    this.state.flags.used_echo = true;
+    if (this.sector === 'shanghai') {
+      if (!this.state.flags.sh_clue_echo_answered && this.state.visited.length >= 3 && Math.random() < .28) {
+        this.state.flags.sh_clue_echo_answered = true;
+        this.rememberThought('Эхо SH-CL8 вернулось с пятью короткими отражениями — по одному от каждого сектора.');
+        this.notify('ОТВЕТ ПОЛУЧЕН · ПЯТЬ ОТРАЖЕНИЙ · КООРДИНАТЫ СОГЛАСОВАНЫ', 'ok');
+      }
+    } else if (!this.state.flags.clue_echo_answered && this.state.visited.length >= 3 && Math.random() < .22) {
+      this.state.flags.clue_echo_answered = true;
       this.notify('Эхо возвращается тремя ударами. Где-то в доме есть ответ на этот ритм.','ok');
     }
     this.persistState();
