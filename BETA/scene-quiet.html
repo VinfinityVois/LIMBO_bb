@@ -1730,7 +1730,7 @@
           <div class="ib-eyebrow">SECTOR LINK · READY</div>
           <div class="ib-title">ПОГРУЖЕНИЕ В СЕКТОР</div>
           <p class="ib-desc">Нейро-мост Цефей · сцена «Тихое место» · проводник МО</p>
-          <a class="btn-immerse" id="btnImmerse" href="immerse.html?scene=quiet">
+          <a class="btn-immerse" id="btnImmerse" href="sim.html?scene=quiet">
             <span>ПЕРЕЙТИ К ПОГРУЖЕНИЮ</span>
             <span class="arr">→</span>
           </a>
@@ -2470,13 +2470,7 @@
   const textEl = document.getElementById('novelText');
   if (textEl) { /* legacy */ }
 
-  const btnIm = document.getElementById('btnImmerse');
-  if (btnIm) {
-    btnIm.addEventListener('click', function () {
-      markSceneDone(SCENE_ID);
-      unlockBriefNext();
-    });
-  }
+  // Completion is recorded only by the shared QP-BRK simulation, never on entry.
 
 
 })();
