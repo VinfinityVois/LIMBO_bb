@@ -202,6 +202,11 @@ export class ImmersionScene {
     return this.sector === 'shanghai' ? 'Шанхай' : this.sector === 'quiet' ? 'Тихое место' : 'Рёкан';
   }
 
+  private get sectorItemIds(): ItemId[] {
+    const prefix = this.sector === 'shanghai' ? 'sh_' : this.sector === 'quiet' ? 'qp_' : '';
+    return (Object.keys(ITEMS) as ItemId[]).filter(id => prefix ? id.startsWith(prefix) : !id.startsWith('sh_') && !id.startsWith('qp_'));
+  }
+
   private persistState() { saveState(this.state, this.saveKey); }
 
   async start() {
@@ -1416,7 +1421,7 @@ export class ImmersionScene {
     const thoughtRows = memories.filter(memory => !notePrefixes.some(prefix => memory.startsWith(prefix))).slice().reverse()
       .map((memory, index) => 'ЗАПИСЬ ' + String(memories.length - index).padStart(2, '0') + ' · ' + memory);
     group('МЫСЛИ', thoughtRows);
-    const studiedFacts = (Object.keys(ITEMS) as ItemId[])
+    const studiedFacts = this.sectorItemIds
       .filter(id => !!this.state.flags['studied_' + id])
       .map(id => ITEMS[id].name + ': предмет изучен. ' + ITEMS[id].examine);
     const facts = this.sector === 'shanghai' ? [
@@ -3160,7 +3165,7 @@ export class ImmersionScene {
     const note = document.getElementById('modalNote');
     const modal = document.getElementById('simModal');
 
-    const allItems = Object.keys(ITEMS) as ItemId[];
+    const allItems = this.sectorItemIds;
     const collected = allItems.filter(id =>
       this.state.flags['collected_' + id] ||
       this.state.flags['crafted_' + id] ||
