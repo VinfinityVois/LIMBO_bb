@@ -222,7 +222,7 @@ export class ShanghaiScene {
       button.innerHTML = '<span class="hotspot-pulse"></span><b>' + item.label + '</b>';
       button.addEventListener('click', () => {
         simAudio.unlock(); simAudio.take(this.muted);
-        this.state.evidence.push(item.id); this.save(); this.renderHotspots(); this.renderInventory(); this.renderMap();
+        this.state.evidence.push(item.id); this.save(); this.renderHotspots(); this.renderExits(); this.renderInventory(); this.renderMap();
         this.notify(item.description + ' · Получено: ' + EVIDENCE[item.id].title);
         if (this.state.evidence.length === 5) this.notify('Все пять фрагментов собраны. Передай данные Цефею.');
       });
@@ -237,7 +237,8 @@ export class ShanghaiScene {
   private renderExits() {
     this.exits.innerHTML = '';
     const furthest = Math.max(...this.state.visited.map(id => ORDER.indexOf(id)), 0);
-    ORDER.filter(zone => zone !== this.state.zone && (this.state.visited.includes(zone) || ORDER.indexOf(zone) === furthest + 1)).forEach(zone => {
+    const currentIndex = ORDER.indexOf(this.state.zone);
+    ORDER.filter(zone => Math.abs(ORDER.indexOf(zone) - currentIndex) === 1 && (this.state.visited.includes(zone) || ORDER.indexOf(zone) === furthest + 1)).forEach(zone => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'exit-btn open';
       button.style.left = (ORDER.indexOf(zone) % 2 === 0 ? 18 + ORDER.indexOf(zone) * 13 : 72 - ORDER.indexOf(zone) * 7) + '%';
@@ -258,7 +259,7 @@ export class ShanghaiScene {
   private renderInventory() {
     const host = document.getElementById('invSlots'); if (!host) return;
     host.innerHTML = '';
-    for (let i=0;i<12;i++) {
+    for (let i=0;i<5;i++) {
       const id = this.state.evidence[i];
       const slot = document.createElement('button');
       slot.type = 'button'; slot.className = 'inv-slot' + (id ? ' filled' : ' empty');
