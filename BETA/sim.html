@@ -263,6 +263,25 @@ body.immerse{background:#02070c}
 @media(prefers-reduced-motion:reduce){
   .inv>*,.hud-actions .hud-action,.float-ctrl button{transition:none!important}
 }
+
+/* Shanghai sector layer */
+body.shanghai-sector .dive-torii{opacity:.08;filter:hue-rotate(155deg)}
+body.shanghai-sector .shanghai-objective{
+ position:absolute;left:18px;bottom:18px;z-index:12;padding:10px 14px;
+ border:1px solid rgba(43,214,242,.48);background:rgba(3,10,18,.82);
+ color:#bdebf4;font:600 10px/1.2 'JetBrains Mono',monospace;letter-spacing:.13em;
+ box-shadow:0 0 24px rgba(43,214,242,.12);pointer-events:none
+}
+body.shanghai-sector .hotspot b{white-space:normal;max-width:210px}
+body.shanghai-sector .shanghai-finish{background:rgba(11,54,67,.94);border-color:#2bd6f2;color:#d9fbff}
+.shanghai-complete{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:22px;background:rgba(1,5,10,.88);backdrop-filter:blur(16px)}
+.shanghai-complete-card{width:min(560px,100%);padding:clamp(24px,5vw,48px);border:1px solid rgba(43,214,242,.5);background:linear-gradient(145deg,rgba(8,24,36,.98),rgba(3,8,15,.98));box-shadow:0 25px 100px #000;color:#d7edf2}
+.shanghai-complete-card>span{font:600 10px 'JetBrains Mono',monospace;letter-spacing:.18em;color:#2bd6f2}
+.shanghai-complete-card h1{margin:18px 0 12px;font:600 clamp(28px,6vw,48px) 'Space Grotesk',sans-serif;letter-spacing:.08em}
+.shanghai-complete-card p{max-width:48ch;color:#9bb4c0;line-height:1.65}
+.shanghai-result{margin:26px 0;padding:14px;border:1px solid rgba(43,214,242,.22);font:600 11px 'JetBrains Mono',monospace;letter-spacing:.12em;color:#9ceaf5}
+.shanghai-complete-card button{min-height:48px;padding:0 22px;border:1px solid #2bd6f2;background:rgba(43,214,242,.12);color:#e5fbff;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.12em;cursor:pointer}
+@media(max-width:640px){body.shanghai-sector .shanghai-objective{left:10px;bottom:10px;font-size:9px}.shanghai-complete-card{padding:24px}}
 </style>
 
   <link rel="stylesheet" href="css/responsive-adaptive.css">
