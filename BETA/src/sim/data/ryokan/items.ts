@@ -10,7 +10,7 @@ export interface ItemDef {
   svg: string;
 }
 
-export const ITEMS: Record<ItemId, ItemDef> = {
+export const ITEMS: Record<Extract<ItemId, 'paper_lantern_shard'|'mirror_shard'|'mirror_shard_before_fire'|'mirror_shard_after_fire'|'mirror_lens'|'wet_key_half'|'wet_key_other'|'ryokan_key'|'kokeshi_note'|'silk_thread'|'matchbox'|'medicinal_herbs'|'copper_bell'|'herbal_poultice'|'warding_charm'|'ember_lantern'|'black_seed'|'stitched_mask'>, ItemDef> = {
   paper_lantern_shard: {
     id: 'paper_lantern_shard',
     name: 'Осколок фонаря',
