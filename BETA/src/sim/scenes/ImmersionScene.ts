@@ -1733,6 +1733,9 @@ export class ImmersionScene {
       if (this.sector === 'shanghai') {
         if (this.state.flags.sh_archive_uploaded) this.showEndingChoices();
         else { this.openModal(hs); this.showShanghaiCorePuzzle(hs); }
+      } else if (this.sector === 'quiet') {
+        if (this.state.flags.qp_archive_uploaded) this.showEndingChoices();
+        else { this.openModal(hs); this.showQuietCorePuzzle(hs); }
       } else if (this.state.flags.anchor_puzzle_solved) {
         this.showEndingChoices();
       } else {
@@ -1745,6 +1748,35 @@ export class ImmersionScene {
 
     // Contextual item use: these interactions are intentionally tied to visible world objects.
     const selected = this.state.selected;
+    if (this.sector === 'quiet' && hs.id === 'qp_crypt_archive' && selected) {
+      const evidenceRequired = ['qp_took_water_sample','qp_took_tomb_glyph','qp_took_patient_tag','qp_took_clock_gear','qp_took_lantern_vial','qp_took_medical_record','qp_took_crypt_rubbing'];
+      if (!evidenceRequired.every(flag => !!this.state.flags[flag])) {
+        simAudio.deny(this.state.muted);
+        this.notify('Саркофаг закрыт: сначала исследуй все семь локаций и собери исходные артефакты.', 'warn');
+        return;
+      }
+      const expected = !this.state.flags.qp_midnight_key_loaded ? 'qp_midnight_key' : !this.state.flags.qp_memory_vial_loaded ? 'qp_memory_vial' : null;
+      if (!expected || selected !== expected) {
+        simAudio.deny(this.state.muted);
+        this.notify('Склеп не принимает этот объект. Сначала подключи ключ полуночи, затем сосуд памяти.', 'warn');
+        return;
+      }
+      const at = this.state.inventory.indexOf(selected);
+      if (at >= 0) this.state.inventory.splice(at, 1);
+      this.state.flags['used_' + selected] = true;
+      this.state.flags['used_on_qp_crypt_archive'] = true;
+      this.state.flags[expected === 'qp_midnight_key' ? 'qp_midnight_key_loaded' : 'qp_memory_vial_loaded'] = true;
+      this.state.selected = null;
+      const uploaded = !!this.state.flags.qp_midnight_key_loaded && !!this.state.flags.qp_memory_vial_loaded;
+      if (uploaded) this.state.flags.qp_archive_uploaded = true;
+      this.persistState();
+      this.renderInv(); this.renderVitals(); this.buildHotspots();
+      simAudio.combine(this.state.muted);
+      this.notify(uploaded ? 'ОБА ОБЪЕКТА ПРИНЯТЫ · МОМЕНТ 00:00 ВОССТАНОВЛЕН' : 'Объект принят. Саркофаг ожидает второй компонент.', 'ok');
+      if (uploaded) this.showEndingChoices();
+      else this.showQuietCorePuzzle(hs);
+      return;
+    }
     if (this.sector === 'shanghai' && hs.id === 'sh_signal_archive' && selected) {
       const evidenceRequired = ['sh_took_memory_shard','sh_took_root_sample','sh_took_signal_fragment','sh_took_transit_key','sh_took_witness_record'];
       if (!evidenceRequired.every(flag => !!this.state.flags[flag])) {
@@ -2301,6 +2333,60 @@ export class ImmersionScene {
     if (note) note.textContent = 'Одноразовые вещи не расходуются повторно. Если фонарь, оберег или колокольчик уже применялись, якорь принимает сохранённый след или найденную подсказку.';
     const modal = document.getElementById('simModal');
     if (modal) { modal.hidden = false; modal.classList.add('open'); }
+    document.body.classList.add('inspection-open');
+  }
+
+  private showQuietCorePuzzle(hs: HotspotDef) {
+    const title = document.getElementById('modalTitle');
+    const body = document.getElementById('modalBody');
+    const visual = document.getElementById('modalVisual');
+    const actions = document.getElementById('modalActions');
+    const note = document.getElementById('modalNote');
+    if (title) title.textContent = 'САРКОФАГ · QP-BRK';
+    if (visual) visual.innerHTML = '<div class="ending-core-art" aria-hidden="true"><i></i><b></b><span></span></div>';
+    if (body) {
+      body.innerHTML = '';
+      const intro = document.createElement('p');
+      intro.className = 'inspection-description';
+      intro.textContent = hs.examine;
+      body.appendChild(intro);
+      const checklist = document.createElement('ul');
+      checklist.className = 'ending-requirements exit-checklist';
+      const objectives: Array<[string,string]> = [
+        ['Проба озёрной воды получена','qp_took_water_sample'],
+        ['Отпечаток надгробной плиты снят','qp_took_tomb_glyph'],
+        ['Бирка пациента найдена','qp_took_patient_tag'],
+        ['Механизм часов восстановлен','qp_took_clock_gear'],
+        ['Холодное пламя сохранено','qp_took_lantern_vial'],
+        ['История последней ночи найдена','qp_took_medical_record'],
+        ['Отпечаток склепа снят','qp_took_crypt_rubbing'],
+        ['Ключ полуночи собран','crafted_qp_midnight_key'],
+        ['Сосуд памяти собран','crafted_qp_memory_vial'],
+        ['Ключ подключён','qp_midnight_key_loaded'],
+        ['Сосуд передан','qp_memory_vial_loaded'],
+      ];
+      objectives.forEach(([label,flag]) => {
+        const li=document.createElement('li');
+        const done=!!this.state.flags[flag];
+        li.className=done?'met':'missing';
+        li.textContent=(done?'✓  ':'—  ')+label;
+        checklist.appendChild(li);
+      });
+      body.appendChild(checklist);
+      const hint=document.createElement('p');
+      hint.className='ending-outcome-copy';
+      hint.textContent='Исследуй семь локаций. Соедини отпечаток надгробной плиты с шестернёй башни, а бирку пациента — с пробой озёрной воды. Затем примени ключ полуночи и сосуд памяти к саркофагу.';
+      body.appendChild(hint);
+    }
+    if (actions) {
+      actions.innerHTML='';
+      const close=document.createElement('button');
+      close.type='button';close.className='inspection-action quiet';close.textContent='ЗАКРЫТЬ';
+      close.addEventListener('click',()=>this.closeModal());actions.appendChild(close);
+    }
+    if (note) note.textContent='АРТЕФАКТЫ QP-BRK · '+this.state.inventory.filter(id=>id.startsWith('qp_')).length+' ПРЕДМЕТОВ В ИНВЕНТАРЕ';
+    const modal=document.getElementById('simModal');
+    if(modal){modal.hidden=false;modal.classList.add('open');}
     document.body.classList.add('inspection-open');
   }
 
