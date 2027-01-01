@@ -11,7 +11,14 @@ export type LocationId =
   | 'sh_garden'
   | 'sh_fault'
   | 'sh_metro'
-  | 'sh_channel';
+  | 'sh_channel'
+  | 'qp_lake'
+  | 'qp_grave'
+  | 'qp_sanatorium'
+  | 'qp_tower'
+  | 'qp_village'
+  | 'qp_hall'
+  | 'qp_crypt';
 
 export type ItemId =
   | 'paper_lantern_shard'
@@ -38,7 +45,16 @@ export type ItemId =
   | 'sh_transit_key'
   | 'sh_witness_record'
   | 'sh_access_token'
-  | 'sh_archive_core';
+  | 'sh_archive_core'
+  | 'qp_water_sample'
+  | 'qp_tomb_glyph'
+  | 'qp_patient_tag'
+  | 'qp_clock_gear'
+  | 'qp_lantern_vial'
+  | 'qp_medical_record'
+  | 'qp_crypt_rubbing'
+  | 'qp_midnight_key'
+  | 'qp_memory_vial';
 
 export interface DroppedItem { id: ItemId; location: LocationId; x: number; y: number; }
 
