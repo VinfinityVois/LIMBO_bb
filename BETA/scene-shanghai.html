@@ -2461,8 +2461,9 @@
    }
   }
   const archive=JSON.parse(localStorage.getItem('limbo_campaign_archive_v1')||'null');
+  const sectorPass=JSON.parse(localStorage.getItem('limbo_next_sector_pass')||'null');
   if(archive&&archive.version===1&&archive.scoreCount){
-   const tier=Math.max(1,Math.min(3,Number(archive.passTier)||1));
+   const tier=Math.max(1,Math.min(3,Number(sectorPass&&sectorPass.tier)||Number(archive.passTier)||1));
    const cardTier=Math.max(1,Math.min(6,Number(archive.bestCardTier)||1));
    const panel=document.getElementById('campaignArchiveInline');
    if(panel){
