@@ -403,6 +403,7 @@ export class ImmersionScene {
           </div>
           <div class="sim-tutorial-keys">
             <div><b>E</b><span>Эхо / ответить на сигнал</span></div>
+            ${this.sector === 'shanghai' ? '<div><b>M</b><span>Открыть карту кластера</span></div>' : ''}
             <div><b>Q</b><span>Позвать — создать шум</span></div>
             <div><b>R</b><span>Применить выбранный предмет</span></div>
             <div><b>F</b><span>Изучить выбранный предмет</span></div>
@@ -3455,7 +3456,7 @@ export class ImmersionScene {
       : (this.threatKind === 'light' ? 'ЮРЭЙ · ОНРЁ' : this.threatKind === 'sound' ? 'КИДЗЁ' : 'РОКУДЗЁ-НО МИЯСУДОКОРО');
     this.combatTurn = 0; this.combatTarget = 'torso';
     this.state.flags['encounter_' + this.threatKind] = true;
-    this.state.flags['encounter_' + this.threatKind + '_yokai'] = true;
+    this.state.flags['encounter_' + this.threatKind + (this.sector === 'shanghai' ? '_entity' : '_yokai')] = true;
     const locationLabel = document.getElementById('combatLocationLabel');
     const locationSub = document.getElementById('combatLocationSub');
     const zoneLabel = document.getElementById('zoneLabel')?.textContent?.trim();
@@ -3845,7 +3846,7 @@ export class ImmersionScene {
     if (document.body.classList.contains('combat-active') || this.threatActive) return;
     const shadow = document.createElement('img');
     shadow.className = 'sanity-shadow';
-    shadow.src = '/assets/game/creatures/spider1.png';
+    shadow.src = this.sector === 'shanghai' ? '/assets/game/creatures/lodger.png' : '/assets/game/creatures/spider1.png';
     shadow.alt = '';
     shadow.draggable = false;
     shadow.setAttribute('aria-hidden','true');
@@ -3860,7 +3861,7 @@ export class ImmersionScene {
     const ghost = document.createElement('img');
     ghost.id = 'falsePresence';
     ghost.className = 'false-presence';
-    ghost.src = '/assets/game/creatures/spider0.png';
+    ghost.src = this.sector === 'shanghai' ? '/assets/game/creatures/listener.png' : '/assets/game/creatures/spider0.png';
     ghost.alt = '';
     ghost.draggable = false;
     ghost.setAttribute('aria-hidden','true');
@@ -3948,7 +3949,7 @@ export class ImmersionScene {
       if (progress >= 1) {
         clearInterval(this.threatApproachTimer as number);
         this.threatApproachTimer = 0;
-        this.showSense('◉','Оно уже слишком близко.',true);
+        this.showSense('◉', this.sector === 'shanghai' ? 'Сущность вошла в радиус контакта.' : 'Оно уже слишком близко.',true);
         if (this.threatKind === 'light') simAudio.monsterBlind(this.state.muted);
         else if (this.threatKind === 'sound') simAudio.monsterListener(this.state.muted);
         else simAudio.monsterDweller(this.state.muted);
@@ -3973,11 +3974,17 @@ export class ImmersionScene {
         simAudio.whisper(this.state.muted);
       }
       if (tier === 3 && Math.random() < .22) this.mirrorInventory();
-      const thoughts = tier === 1
-        ? ['Не оборачивайся. Там просто дождь.', 'Шаги повторяют твой темп.', 'На секунду показалось, что фонарь погас.']
-        : tier === 2
-        ? ['Дверь была дальше. Почему она ближе?', 'Кто-то произнёс твоё имя изнутри стены.', 'Предмет в кармане кажется тёплым.']
-        : ['Это не выход. Это воспоминание о выходе.', 'Не доверяй силуэтам. Один из них — твой.', 'Ты забыл, сколько пальцев на руке.'];
+      const thoughts = this.sector === 'shanghai'
+        ? tier === 1
+          ? ['Неон мерцает в другом ритме. Это не погода.', 'В отражении движется вагон, которого нет на линии.', 'Кто-то повторяет твой маршрут с задержкой в один шаг.']
+          : tier === 2
+            ? ['Координаты меняются, когда ты на них смотришь.', 'Город прислал пакет. Внутри — твой голос.', 'Мост заканчивается там, где только что начинался.']
+            : ['Пять локаций. Шесть отражений.', 'Ты уже передавал эти данные, но шлюз этого не помнит.', 'Силуэт на крыше повторяет твоё движение раньше тебя.']
+        : tier === 1
+          ? ['Не оборачивайся. Там просто дождь.', 'Шаги повторяют твой темп.', 'На секунду показалось, что фонарь погас.']
+          : tier === 2
+            ? ['Дверь была дальше. Почему она ближе?', 'Кто-то произнёс твоё имя изнутри стены.', 'Предмет в кармане кажется тёплым.']
+            : ['Это не выход. Это воспоминание о выходе.', 'Не доверяй силуэтам. Один из них — твой.', 'Ты забыл, сколько пальцев на руке.'];
       const line = thoughts[this.thoughtIndex++ % thoughts.length];
       this.rememberThought(line);
       const voice = document.getElementById('innerVoice');
