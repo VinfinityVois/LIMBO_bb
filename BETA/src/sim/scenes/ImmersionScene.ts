@@ -4732,35 +4732,76 @@ export class ImmersionScene {
   private openItemExam(id: ItemId) {
     const def = ITEMS[id];
     const modal = document.getElementById('simModal')!;
-    document.getElementById('modalTitle')!.textContent = def.name;
+    const title = document.getElementById('modalTitle')!;
     const visual = document.getElementById('modalVisual');
-    if (visual) visual.innerHTML = `<img class="item-art-image" src="${this.itemAsset(id)}" alt="${def.name}">`;
     const examBody = document.getElementById('modalBody')!;
-    examBody.textContent = def.name + '\n\n' + def.examine;
-    examBody.classList.remove('thought-text');
     const actions = document.getElementById('modalActions')!;
+    const note = document.getElementById('modalNote');
+
+    // Inventory inspection uses the same composition and action styling as
+    // the world-item inspection modal (sim.html), for every sector.
+    title.textContent = def.name;
+    if (visual) visual.innerHTML = '<img class="item-art-image inspection-item-art" src="' + this.itemAsset(id) + '" alt="">';
+    examBody.innerHTML = '';
+    examBody.classList.remove('thought-text', 'note-reading');
+
+    const status = document.createElement('div');
+    status.className = 'item-observation-label';
+    status.textContent = 'ПРЕДМЕТ В ИНВЕНТАРЕ · ИЗУЧЕНИЕ';
+    const description = document.createElement('p');
+    description.className = 'inspection-description';
+    description.textContent = def.examine || 'Нет дополнительных данных об объекте.';
+    examBody.append(status, description);
+
+    if (id === 'black_seed' || id === 'stitched_mask') {
+      const risk = document.createElement('div');
+      risk.className = 'item-risk';
+      risk.innerHTML = '<span class="risk-mark">!</span><span>НЕИЗВЕСТНЫЙ ОБЪЕКТ · Возможна психическая реакция</span>';
+      examBody.appendChild(risk);
+    }
+
     actions.innerHTML = '';
+    const addAction = (label: string, variant: 'primary'|'secondary'|'quiet', fn: () => void) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'inspection-action ' + variant;
+      button.textContent = label;
+      button.addEventListener('click', fn);
+      actions.appendChild(button);
+      return button;
+    };
+
     if (id === 'kokeshi_note') {
-      const read = document.createElement('button');
-      read.type = 'button';
-      read.className = 'inspection-action secondary note-read-action';
-      read.textContent = 'ПРОЧИТАТЬ';
-      read.onclick = () => {
-        examBody.textContent = 'ЛИЧНАЯ ЗАПИСЬ · М.\\n\\nНе верь шагам, которые повторяют твои: это не эхо, оно учится. Первая половина ключа — у чёрной воды, вторая — под доской с тремя царапинами. Нить удержит бумагу, а колокольчик предупредит того, кто слушает.\\n\\nМ. · Не отвечай, если маска заговорит твоим голосом.';
+      addAction(this.state.flags.note_read ? 'ПЕРЕЧИТАТЬ ЗАПИСКУ' : 'ПРОЧИТАТЬ', 'secondary', () => {
+        let letter = examBody.querySelector<HTMLElement>('.note-letter');
+        if (!letter) {
+          letter = document.createElement('article');
+          letter.className = 'note-letter';
+          letter.innerHTML = '<div class="note-letter-stamp">ЛИЧНАЯ ЗАПИСЬ · М.</div><p>Дверь уже закрылась. Не верь шагам, которые повторяют твои: это не эхо, оно учится.</p><p>Первую половину ключа ищи у чёрной воды, вторую — под доской с тремя царапинами. Нить удержит бумагу; колокольчик предупредит того, кто умеет слушать.</p><p class="note-sign">М. · Не отвечай, если маска заговорит твоим голосом.</p>';
+          examBody.appendChild(letter);
+        }
         this.state.flags.note_read = true;
         this.state.flags.clue_key_halves = true;
         this.rememberThought('Записка М.: первый ключ — там, где вода не отражает небо; второй — под доской с тремя царапинами. Нить удерживает бумагу, бумага помнит огонь.');
         this.persistState();
-        read.textContent = 'ПЕРЕЧИТАТЬ';
         simAudio.whisper(this.state.muted);
-      };
-      actions.appendChild(read);
+      });
     }
-    const close = document.createElement('button');
-    close.className = 'btn';
-    close.textContent = 'ЗАКРЫТЬ';
-    close.onclick = () => this.closeModal();
-    actions.appendChild(close);
+
+    addAction('ИЗУЧИТЬ ПОДРОБНЕЕ', 'secondary', () => {
+      if (examBody.querySelector('.item-detail')) return;
+      const detail = document.createElement('div');
+      detail.className = 'item-detail';
+      detail.textContent = def.examine || 'Поверхность предмета не содержит читаемых обозначений.';
+      examBody.appendChild(detail);
+      this.state.flags['studied_' + id] = true;
+      this.persistState();
+      this.renderThoughtJournal();
+      simAudio.whisper(this.state.muted);
+    });
+    addAction('ЗАКРЫТЬ ОСМОТР', 'quiet', () => this.closeModal());
+
+    if (note) note.textContent = 'АРХИВНЫЙ ОБЪЕКТ · ДАННЫЕ ДОСТУПНЫ ОПЕРАТОРУ';
     modal.hidden = false;
     modal.classList.remove('report-mode');
     modal.style.removeProperty('display');
