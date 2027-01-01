@@ -16,3 +16,4 @@ function syncScenes(){
 syncScenes();
 window.addEventListener('limbo:progress',syncScenes);
 window.addEventListener('storage',e=>{if(!e.key||e.key.indexOf('limbo_scene_progress')===0)syncScenes();});
+})();
