@@ -2745,49 +2745,74 @@ export class ImmersionScene {
 
   private showCampaignRoute() {
     if (document.getElementById('campaignRouteOverlay')) return;
-    const fromRyokan = this.sector === 'ryokan';
-    const fromShanghai = this.sector === 'shanghai';
-    const fromQuiet = this.sector === 'quiet';
     const overlay = document.createElement('section');
     overlay.id = 'campaignRouteOverlay';
     overlay.className = 'campaign-route-overlay';
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
-    const routeCopy = fromRyokan
-      ? 'Сектор RK-01 закрыт. Следующая точка маршрута — городской кластер SH-CL8.'
-      : fromShanghai
-        ? 'Сектор SH-CL8 закрыт. Следующая точка кампании — QP-BRK.'
-        : 'Все три сектора тома 1 пройдены. Цефей сохранил общий архив кампании.';
-    const nextLabel = fromRyokan ? 'ПОГРУЗИТЬСЯ В ШАНХАЙ' : fromShanghai ? 'ПОГРУЗИТЬСЯ В ТИХОЕ МЕСТО' : 'ТОМ 1 ЗАВЕРШЁН';
-    const progressCopy = fromQuiet ? 'КАМПАНИЯ ЗАВЕРШЕНА · 3 / 3' : fromShanghai ? 'ПРОГРЕСС КАМПАНИИ · 2 / 3' : 'ПРОГРЕСС КАМПАНИИ · 1 / 3';
+    overlay.setAttribute('aria-labelledby','campaignRouteTitle');
+
+    // The map reads the same persistent chapter progress as the achievement register.
+    const progress = Math.max(0, Math.min(3, Number(localStorage.getItem('limbo_scene_progress') || 0)));
+    const done = [1,2,3].map(id =>
+      localStorage.getItem('limbo_scene_progress_done_' + id) === '1' || progress >= id
+    );
+    const currentIndex = this.sector === 'ryokan' ? 0 : this.sector === 'shanghai' ? 1 : 2;
+    if (this.state.completed) done[currentIndex] = true;
+    const unlocked = [true, done[0], done[1]];
+    const completedCount = done.filter(Boolean).length;
+    const nextIndex = done.findIndex((value, index) => !value && unlocked[index]);
+    const routeCopy = completedCount === 3
+      ? 'Все три сектора тома 1 пройдены. Выбери любой узел, чтобы повторно пройти его и обновить личный результат.'
+      : nextIndex >= 0
+        ? 'Карта кампании содержит все регионы. Пройденные сектора доступны для повторного погружения, следующий открытый узел отмечен на маршруте.'
+        : 'Выбери пройденный сектор для повторного прохождения или закрой карту, чтобы остаться в отчёте.';
+    const sectors = [
+      { id: 'ryokan', code: 'RK-01', title: 'РЁКАН', places: '6 ЛОКАЦИЙ', href: 'sim.html?scene=ryokan', index: 0 },
+      { id: 'shanghai', code: 'SH-CL8', title: 'ШАНХАЙ', places: '5 ЛОКАЦИЙ', href: 'sim.html?scene=shanghai', index: 1 },
+      { id: 'quiet', code: 'QP-BRK', title: 'ТИХОЕ МЕСТО', places: '7 ЛОКАЦИЙ', href: 'sim.html?scene=quiet', index: 2 },
+    ];
+    const card = (sector: typeof sectors[number]) => {
+      const isDone = done[sector.index];
+      const isUnlocked = unlocked[sector.index];
+      const isCurrent = sector.index === currentIndex;
+      const status = isDone ? 'ПРОЙДЕН · ПЕРЕИГРАТЬ' : isUnlocked ? 'ДОСТУПЕН · ПРИСТУПИТЬ' : 'ЗАБЛОКИРОВАН';
+      const className = 'campaign-route-card ' + (isDone ? 'complete' : isUnlocked ? 'available' : 'locked') + (isCurrent ? ' current' : '');
+      return '<button type="button" class="' + className + '" data-sector="' + sector.id + '" ' +
+        (!isUnlocked ? 'disabled aria-disabled="true" ' : 'aria-label="' + (isDone ? 'Повторно пройти сектор ' : 'Начать сектор ') + sector.title + '" ') +
+        '><span>' + sector.code + (isCurrent ? ' · ТЕКУЩИЙ ОТЧЁТ' : '') + '</span><b>' + sector.title + '</b>' +
+        '<small>' + status + '</small><em>' + sector.places + '</em></button>';
+    };
     overlay.innerHTML = `
       <div class="campaign-route-backdrop" data-route-close></div>
       <div class="campaign-route-window">
         <button type="button" class="campaign-route-close" data-route-close aria-label="Закрыть карту">×</button>
         <div class="campaign-route-kicker">ЦЕФЕЙ · НАВИГАЦИОННЫЙ ПРОТОКОЛ · ТОМ 01</div>
-        <h2>МАРШРУТ ПОГРУЖЕНИЯ</h2>
+        <h2 id="campaignRouteTitle">КАРТА СЕКТОРОВ</h2>
         <p>${routeCopy}</p>
         <div class="campaign-route-cards">
-          <article class="campaign-route-card complete"><span>01 · RK-01</span><b>РЁКАН</b><small>ПРОЙДЕН · АРХИВ СОХРАНЁН</small></article>
-          <div class="campaign-route-connector"></div>
-          <article class="campaign-route-card ${fromRyokan ? 'available' : 'complete'}"><span>02 · SH-CL8</span><b>ШАНХАЙ</b><small>${fromRyokan ? 'ДОСТУПЕН · 5 ЛОКАЦИЙ' : 'ПРОЙДЕН · 5 ЛОКАЦИЙ'}</small></article>
-          <div class="campaign-route-connector ${fromRyokan ? 'locked' : ''}"></div>
-          <article class="campaign-route-card ${fromQuiet ? 'complete' : fromShanghai ? 'available' : 'locked'}"><span>03 · QP-BRK</span><b>ТИХОЕ МЕСТО</b><small>${fromQuiet ? 'ПРОЙДЕН · 7 ЛОКАЦИЙ' : fromShanghai ? 'ДОСТУПЕН · 7 ЛОКАЦИЙ' : 'ЗАБЛОКИРОВАН'}</small></article>
+          ${card(sectors[0])}
+          <div class="campaign-route-connector ${done[0] ? 'active' : 'locked'}"></div>
+          ${card(sectors[1])}
+          <div class="campaign-route-connector ${done[1] ? 'active' : 'locked'}"></div>
+          ${card(sectors[2])}
         </div>
-        <div class="campaign-route-progress-label">${progressCopy}</div>
+        <div class="campaign-route-progress-label">ПРОГРЕСС КАМПАНИИ · ${completedCount} / 3 · ОТКРЫТЫХ СЕКТОРОВ · ${unlocked.filter(Boolean).length} / 3</div>
         <div class="campaign-route-actions">
-          <button type="button" class="campaign-route-start">${nextLabel} <i>→</i></button>
-          <button type="button" class="campaign-route-stay" data-route-close>${fromQuiet ? 'ЗАКРЫТЬ ОТЧЁТ' : 'ОСТАТЬСЯ В ОТЧЁТЕ'}</button>
+          <span class="campaign-route-hint">ВЫБЕРИ УЗЕЛ НА КАРТЕ · ПРОЙДЕННЫЕ СЕКТОРА МОЖНО ПЕРЕИГРАТЬ</span>
+          <button type="button" class="campaign-route-stay" data-route-close>ВЕРНУТЬСЯ К ОТЧЁТУ</button>
         </div>
       </div>`;
     document.body.appendChild(overlay);
     requestAnimationFrame(() => overlay.classList.add('visible'));
     overlay.querySelectorAll('[data-route-close]').forEach(node => node.addEventListener('click', () => overlay.remove()));
-    overlay.querySelector('.campaign-route-start')?.addEventListener('click', () => {
-      if (fromQuiet) { overlay.remove(); this.notify('ТОМ 1 ЗАВЕРШЁН · ОБЩИЙ АРХИВ СОХРАНЁН', 'ok'); return; }
-      window.location.href = fromRyokan ? 'sim.html?scene=shanghai' : 'sim.html?scene=quiet';
-    });
-    (overlay.querySelector('.campaign-route-start') as HTMLButtonElement | null)?.focus();
+    overlay.querySelectorAll<HTMLButtonElement>('[data-sector]').forEach(button => button.addEventListener('click', () => {
+      const sector = sectors.find(item => item.id === button.dataset.sector);
+      if (!sector || button.disabled) return;
+      const replay = done[sector.index] ? '&replay=1' : '';
+      window.location.assign(sector.href + replay);
+    }));
+    (overlay.querySelector('.campaign-route-close') as HTMLButtonElement | null)?.focus();
   }
 
   private showShanghaiRunReport() {
