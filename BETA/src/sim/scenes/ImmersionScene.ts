@@ -1338,6 +1338,14 @@ export class ImmersionScene {
       ['Запись смотрителя зелёного купола', 'sh_clue_greenhouse'],
       ['Чёрный ящик линии 08', 'sh_clue_carriage'],
       ['Ответ сигнала', 'sh_clue_echo_answered']
+    ] : this.sector === 'quiet' ? [
+      ['Стертая отметка у озера', 'qp_clue_lake_marker'],
+      ['Записка смотрителя кладбища', 'qp_clue_grave_note'],
+      ['Дело пациента без имени', 'qp_clue_patient_file'],
+      ['Надпись на башне', 'qp_clue_tower_inscription'],
+      ['Запись из колодца посёлка', 'qp_clue_village_well'],
+      ['Отражение в пустой палате', 'qp_clue_hall_mirror'],
+      ['Ответ эха · 00:00', 'qp_clue_echo_answered']
     ] : [
       ['Записка кокэси', 'note_read'],
       ['Записка у водостока', 'clue_note_gate'],
@@ -1357,6 +1365,17 @@ export class ImmersionScene {
       sh_channel_clean: 'Канал SH-CL8 очищен',
       sh_channel_bound: 'Связь с кластером закреплена',
       sh_channel_damaged: 'Канал закрыт с повреждениями'
+    } : this.sector === 'quiet' ? {
+      qp_clue_lake_marker: 'Силуэт без отражения',
+      qp_clue_grave_note: 'Могила, открывающаяся в несуществующий час',
+      qp_clue_patient_file: 'История пациента 00:00',
+      qp_clue_tower_inscription: 'Башня удерживает повторяющийся момент',
+      qp_clue_village_well: 'Ответ в безмолвном посёлке',
+      qp_clue_hall_mirror: 'Отражение пустой палаты',
+      qp_clue_echo_answered: 'Ответ эха QP-BRK',
+      qp_loop_stopped: 'Повторение остановлено',
+      qp_moment_bound: 'Момент закреплён',
+      qp_archive_damaged: 'Архив повреждён'
     } : {
       easter_mirror: 'Отражение из другого времени',
       spider_recognized: 'Дзёрогумо узнала тебя',
@@ -1404,6 +1423,12 @@ export class ImmersionScene {
       ...(this.state.flags.sh_combat_signal_fragment_used ? ['Сигнальный фрагмент применён в бою и сохранился в инвентаре.'] : []),
       ...(this.state.flags.sh_combat_transit_key_used ? ['Транспортный ключ применён для тактического сброса атаки.'] : []),
       ...(this.state.flags.sh_combat_witness_record_used ? ['Запись свидетеля расшифрована во время контакта.'] : [])
+    ] : this.sector === 'quiet' ? [
+      ...studiedFacts,
+      ...(this.state.flags.qp_archive_uploaded ? ['Архив QP-BRK: ключ полуночи и сосуд памяти переданы саркофагу.'] : []),
+      ...(this.state.flags.qp_combat_clock_gear_used ? ['Шестерня башни сбила телеграф атаки.'] : []),
+      ...(this.state.flags.qp_combat_lantern_vial_used ? ['Холодное пламя применено во время контакта.'] : []),
+      ...(this.state.flags.qp_combat_medical_record_used ? ['История последней ночи раскрыла паттерн существа.'] : [])
     ] : [
       ...studiedFacts,
       ...(this.state.flags.black_seed_taken || this.state.flags.took_black_seed ? ['Чёрное семя: опасный объект найден. При контакте снижает рассудок; изучение показывает живые жилки под плёнкой.'] : []),
@@ -1566,13 +1591,21 @@ export class ImmersionScene {
     simAudio.call(this.state.muted);
     this.makeNoise(this.sector === 'shanghai'
       ? 'Ты отправляешь короткий импульс по городскому каналу. Ответ возвращается с задержкой.'
-      : 'Ты посылаешь короткое эхо по помещению. Ответ приходит не сразу.');
+      : this.sector === 'quiet'
+        ? 'Ты посылаешь эхо в туман. Издалека возвращается один удар башенных часов.'
+        : 'Ты посылаешь короткое эхо по помещению. Ответ приходит не сразу.');
     this.state.flags.used_echo = true;
     if (this.sector === 'shanghai') {
       if (!this.state.flags.sh_clue_echo_answered && this.state.visited.length >= 3 && Math.random() < .28) {
         this.state.flags.sh_clue_echo_answered = true;
         this.rememberThought('Эхо SH-CL8 вернулось с пятью короткими отражениями — по одному от каждого сектора.');
         this.notify('ОТВЕТ ПОЛУЧЕН · ПЯТЬ ОТРАЖЕНИЙ · КООРДИНАТЫ СОГЛАСОВАНЫ', 'ok');
+      }
+    } else if (this.sector === 'quiet') {
+      if (!this.state.flags.qp_clue_echo_answered && this.state.visited.length >= 3 && Math.random() < .3) {
+        this.state.flags.qp_clue_echo_answered = true;
+        this.rememberThought('Эхо QP-BRK вернулось одним ударом, хотя башенные часы не движутся.');
+        this.notify('ОТВЕТ ПОЛУЧЕН · ОДИН УДАР · 00:00', 'ok');
       }
     } else if (!this.state.flags.clue_echo_answered && this.state.visited.length >= 3 && Math.random() < .22) {
       this.state.flags.clue_echo_answered = true;
@@ -3732,6 +3765,15 @@ export class ImmersionScene {
         sh_witness_record: 'ПРИМЕНЕНИЕ: расшифровать поведение противника в бою или сохранить в архив',
         sh_access_token: 'ПРИМЕНЕНИЕ: подключить к архивному шлюзу SH-CL8',
         sh_archive_core: 'ПРИМЕНЕНИЕ: передать сводный архив через шлюз SH-CL8',
+        qp_water_sample: 'ПРИМЕНЕНИЕ: соединить с биркой пациента или стабилизировать рассудок в бою',
+        qp_tomb_glyph: 'ПРИМЕНЕНИЕ: соединить с шестернёй башни или использовать как боевой знак',
+        qp_patient_tag: 'ПРИМЕНЕНИЕ: соединить с пробой озёрной воды или стабилизировать состояние',
+        qp_clock_gear: 'ПРИМЕНЕНИЕ: соединить с надгробным глифом или замедлить атаку',
+        qp_lantern_vial: 'ПРИМЕНЕНИЕ: проявить следы, осветить маршрут или атаковать холодным пламенем',
+        qp_medical_record: 'ПРИМЕНЕНИЕ: изучить и сохранить историю последней ночи',
+        qp_crypt_rubbing: 'ПРИМЕНЕНИЕ: изучить знак склепа и раскрыть слабость существа',
+        qp_midnight_key: 'ПРИМЕНЕНИЕ: подключить к саркофагу QP-BRK',
+        qp_memory_vial: 'ПРИМЕНЕНИЕ: передать саркофагу QP-BRK',
         herbal_poultice: 'ИСПОЛЬЗОВАТЬ: восстановит 25 HP · расходуется',
         warding_charm: 'ИСПОЛЬЗОВАТЬ: восстановит 20 рассудка · расходуется',
         ember_lantern: 'ИСПОЛЬЗОВАТЬ: включить/выключить свет · свет привлекает существ',
