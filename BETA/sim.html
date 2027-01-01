@@ -282,6 +282,28 @@ body.shanghai-sector .shanghai-finish{background:rgba(11,54,67,.94);border-color
 .shanghai-result{margin:26px 0;padding:14px;border:1px solid rgba(43,214,242,.22);font:600 11px 'JetBrains Mono',monospace;letter-spacing:.12em;color:#9ceaf5}
 .shanghai-complete-card button{min-height:48px;padding:0 22px;border:1px solid #2bd6f2;background:rgba(43,214,242,.12);color:#e5fbff;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.12em;cursor:pointer}
 @media(max-width:640px){body.shanghai-sector .shanghai-objective{left:10px;bottom:10px;font-size:9px}.shanghai-complete-card{padding:24px}}
+/* Shanghai immersion UX: five-sector navigation and location transitions */
+body.shanghai-sector .shanghai-briefing-panel{border-color:rgba(43,214,242,.38);box-shadow:0 28px 100px rgba(0,0,0,.7),0 0 42px rgba(43,214,242,.08)}
+body.shanghai-sector .shanghai-briefing-panel .sector-briefing-kicker{color:#55d9ec}
+body.shanghai-sector .shanghai-briefing-panel .sector-briefing-alerts article{border-color:rgba(43,214,242,.18);background:linear-gradient(145deg,rgba(9,31,43,.78),rgba(4,13,22,.86))}
+body.shanghai-sector .shanghai-briefing-panel .sector-briefing-alerts article b{color:#55d9ec}
+body.shanghai-sector .sim-stage{isolation:isolate}
+body.shanghai-sector .sim-stage::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 42%,rgba(1,8,15,.36) 100%);box-shadow:inset 0 0 110px rgba(0,0,0,.35)}
+body.shanghai-sector .sim-stage.zone-transition canvas{animation:shanghai-zone-in .72s cubic-bezier(.2,.72,.2,1)}
+@keyframes shanghai-zone-in{0%{opacity:.35;transform:scale(1.075);filter:blur(5px) saturate(.55)}100%{opacity:1;transform:scale(1);filter:blur(0) saturate(1)}}
+body.shanghai-sector .shanghai-objective{z-index:8;padding:10px 14px;border:1px solid rgba(43,214,242,.4);border-radius:4px;background:rgba(3,14,23,.82);backdrop-filter:blur(12px);box-shadow:0 8px 26px rgba(0,0,0,.3),0 0 20px rgba(43,214,242,.08);font:600 10px 'JetBrains Mono',monospace;letter-spacing:.14em;color:#a8f3fb}
+body.shanghai-sector .exit-btn{z-index:7;max-width:min(230px,38vw);white-space:normal;text-align:left;padding:10px 13px;border:1px solid rgba(43,214,242,.42);border-radius:4px;background:rgba(3,17,27,.88);color:#c9f8ff;box-shadow:0 8px 24px rgba(0,0,0,.34);backdrop-filter:blur(10px);font:600 9px 'JetBrains Mono',monospace;letter-spacing:.06em;transition:transform .22s,border-color .22s,background .22s}
+body.shanghai-sector .exit-btn:hover,body.shanghai-sector .exit-btn:focus-visible{transform:translateY(-3px);border-color:#52e5f5;background:rgba(8,42,55,.96);outline:none}
+body.shanghai-sector .mm-title{display:flex;justify-content:space-between;align-items:center}
+body.shanghai-sector .mm-title span{color:#55d9ec}
+body.shanghai-sector .mm-n{min-width:0;cursor:pointer}
+body.shanghai-sector .mm-n:disabled{cursor:not-allowed;opacity:.38}
+body.shanghai-sector .mm-n.cur{border-color:#55d9ec;box-shadow:0 0 14px rgba(43,214,242,.24)}
+body.shanghai-sector .inv-slot.filled{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:5px;border-color:rgba(43,214,242,.35);background:rgba(9,39,52,.65);color:#d8faff;text-align:left}
+body.shanghai-sector .inv-slot-index{font:8px 'JetBrains Mono',monospace;color:#55d9ec}
+body.shanghai-sector .inv-slot-name{font:600 8px 'JetBrains Mono',monospace;line-height:1.25}
+@media(max-width:760px){body.shanghai-sector .exit-btn{max-width:42vw;padding:8px;font-size:8px}body.shanghai-sector .shanghai-briefing-panel{max-height:88dvh;overflow:auto}}
+@media(prefers-reduced-motion:reduce){body.shanghai-sector .sim-stage.zone-transition canvas{animation:none}}
 </style>
 
   <link rel="stylesheet" href="css/responsive-adaptive.css">
