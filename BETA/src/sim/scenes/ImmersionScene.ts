@@ -2865,8 +2865,8 @@ export class ImmersionScene {
     charmDrops: string[],
     subject: string,
   ) {
-    // Every sector report awards from this run only; other sectors never raise its grade or pass.
-    const passTier = score >= 84 ? 3 : score >= 62 ? 2 : 1;
+    // The report and sector page must show the exact same campaign pass saved in the archive.
+    const passTier = Math.max(1, Math.min(3, Number(archive.passTier) || (score >= 84 ? 3 : score >= 62 ? 2 : 1)));
     const cardTier = Math.max(1, Math.min(6, gradeTier || 1));
     const rewards = document.createElement('section');
     rewards.className = 'sector-rewards report-rewards';
