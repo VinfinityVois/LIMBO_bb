@@ -1111,11 +1111,13 @@ export class ImmersionScene {
     if (kind === 'light') simAudio.monsterBlind(this.state.muted);
     else if (kind === 'sound') simAudio.monsterListener(this.state.muted);
     else simAudio.monsterDweller(this.state.muted);
-    this.showSense('◉','Что-то движется в темноте',true); this.pulseMatrix('alert');
+    this.showSense('◉', this.sector === 'shanghai' ? 'Сигнал сущности движется в темноте' : 'Что-то движется в темноте',true); this.pulseMatrix('alert');
     this.showCreatureInScene();
     document.body.classList.remove('threat-kind-light','threat-kind-sound','threat-kind-dweller');
     document.body.classList.add('threat-active','threat-kind-' + kind);
-    const radar = document.getElementById('radarSignal'); if (radar) radar.textContent = kind === 'light' ? 'СВЕТ ОБНАРУЖЕН' : kind === 'sound' ? 'ШУМ ЗАСЕЧЁН' : 'ПРИСУТСТВИЕ РЯДОМ';
+    const radar = document.getElementById('radarSignal'); if (radar) radar.textContent = this.sector === 'shanghai'
+      ? (kind === 'light' ? 'ФАНТОМ ОБНАРУЖЕН' : kind === 'sound' ? 'СИГНАЛ ЗАСЕЧЁН' : 'РАЗЛОМ АКТИВЕН')
+      : (kind === 'light' ? 'СВЕТ ОБНАРУЖЕН' : kind === 'sound' ? 'ШУМ ЗАСЕЧЁН' : 'ПРИСУТСТВИЕ РЯДОМ');
     const panel=document.getElementById('threatOverlay');
     const title=document.getElementById('threatTitle');
     const copy=document.getElementById('threatText');
@@ -1672,7 +1674,7 @@ export class ImmersionScene {
       window.setTimeout(() => simAudio.steps(this.state.muted), 230);
       window.setTimeout(() => simAudio.steps(this.state.muted), 470);
       window.setTimeout(() => simAudio.whoosh(this.state.muted), 590);
-      this.makeNoise('Шаги эхом разнеслись по локации.');
+      this.makeNoise(this.sector === 'shanghai' ? 'Шаги эхом разнеслись по городскому сектору.' : 'Шаги эхом разнеслись по локации.');
       this.state.location = to;
       this.roomEnteredAt = Date.now();
       this.noiseStartedAt = Date.now(); this.noiseDuration = 11000; this.noisePeak = 58;
@@ -2475,7 +2477,7 @@ export class ImmersionScene {
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
     const furthest = Math.max(...this.state.visited.map(id => this.locationOrder.indexOf(id)), 0);
-    const evidence = this.state.inventory.filter(id => id.startsWith('sh_'));
+    const evidence = ['sh_took_memory_shard','sh_took_root_sample','sh_took_signal_fragment','sh_took_transit_key','sh_took_witness_record'].filter(flag => !!this.state.flags[flag]);
     const cards = this.locationOrder.map((id,index) => {
       const loc = LOCATIONS[id];
       const visited = this.state.visited.includes(id);
@@ -2571,6 +2573,7 @@ export class ImmersionScene {
       sh_clue_dead_terminal: 'Сигнал ушёл ниже уровня улиц',
       sh_clue_greenhouse: 'Биометрический контур',
       sh_clue_carriage: 'Последняя запись линии 08',
+      sh_clue_echo_answered: 'Пять отражений сигнала',
     };
     const clues = Object.keys(clueLabels).filter(key => !!this.state.flags[key]);
     const score = Math.max(0, Math.min(100, Math.round(
@@ -3307,6 +3310,13 @@ export class ImmersionScene {
       copy.querySelector('strong')!.textContent = def.name;
       copy.querySelector('span')!.textContent = def.examine;
       const help: Partial<Record<ItemId, string>> = {
+        sh_memory_shard: 'ПРИМЕНЕНИЕ: синхронизировать в бою для восстановления рассудка или сохранить для сводного архива',
+        sh_root_sample: 'ПРИМЕНЕНИЕ: стабилизировать здоровье и рассудок в бою или сохранить для сводного архива',
+        sh_signal_fragment: 'ПРИМЕНЕНИЕ: боевой импульс или соединить с транспортным ключом для токена доступа',
+        sh_transit_key: 'ПРИМЕНЕНИЕ: тактический сброс атаки или соединить с фрагментом сигнала',
+        sh_witness_record: 'ПРИМЕНЕНИЕ: расшифровать поведение противника в бою или сохранить в архив',
+        sh_access_token: 'ПРИМЕНЕНИЕ: подключить к архивному шлюзу SH-CL8',
+        sh_archive_core: 'ПРИМЕНЕНИЕ: передать сводный архив через шлюз SH-CL8',
         herbal_poultice: 'ИСПОЛЬЗОВАТЬ: восстановит 25 HP · расходуется',
         warding_charm: 'ИСПОЛЬЗОВАТЬ: восстановит 20 рассудка · расходуется',
         ember_lantern: 'ИСПОЛЬЗОВАТЬ: включить/выключить свет · свет привлекает существ',
@@ -3382,9 +3392,9 @@ export class ImmersionScene {
       }
       const caption = document.getElementById('soundCaption');
       if (caption && !this.threatActive) {
-        caption.textContent = this.currentSoundLevel >= 68 ? 'ШУМ ВЫСОКИЙ · нас легко услышать' :
-          this.currentSoundLevel >= 34 ? 'ШУМ СРЕДНИЙ · кто-то может услышать' :
-          this.lightActive ? 'ТИХИЙ ГУЛ · горит фонарь' : 'ТИХО · слышен только дождь';
+        caption.textContent = this.sector === 'shanghai'
+          ? (this.currentSoundLevel >= 68 ? 'ШУМ ВЫСОКИЙ · СЛУШАТЕЛЬ ЗАСЕЧЁТ' : this.currentSoundLevel >= 34 ? 'ШУМ СРЕДНИЙ · СИГНАЛ РАСПРОСТРАНЯЕТСЯ' : this.lightActive ? 'ТИХИЙ ГУЛ · АКТИВНЫЙ ИМПУЛЬС' : 'ТИХО · ГОРОДСКОЙ ФОН')
+          : (this.currentSoundLevel >= 68 ? 'ШУМ ВЫСОКИЙ · нас легко услышать' : this.currentSoundLevel >= 34 ? 'ШУМ СРЕДНИЙ · кто-то может услышать' : this.lightActive ? 'ТИХИЙ ГУЛ · горит фонарь' : 'ТИХО · слышен только дождь');
       }
       if (!this.threatActive) {
         this.updateAwareness(this.currentSoundLevel >= 68 ? 1 : 0);
