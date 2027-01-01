@@ -1711,7 +1711,7 @@
           <div class="ib-eyebrow">SECTOR LINK · READY</div>
           <div class="ib-title">ПОГРУЖЕНИЕ В СЕКТОР</div>
           <p class="ib-desc">Нейро-мост Цефей · сцена «Шанхай» · проводник МО</p>
-          <a class="btn-immerse" id="btnImmerse" href="immerse.html?scene=shanghai">
+          <a class="btn-immerse" id="btnImmerse" href="sim.html?scene=shanghai">
             <span>ПЕРЕЙТИ К ПОГРУЖЕНИЮ</span>
             <span class="arr">→</span>
           </a>
@@ -2430,13 +2430,7 @@
   const textEl = document.getElementById('novelText');
   if (textEl) { /* legacy */ }
 
-  const btnIm = document.getElementById('btnImmerse');
-  if (btnIm) {
-    btnIm.addEventListener('click', function () {
-      markSceneDone(SCENE_ID);
-      unlockBriefNext();
-    });
-  }
+  // Completion is recorded by the interactive SH-CL8 simulation, never on entry.
 
 
 })();
