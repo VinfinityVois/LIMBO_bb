@@ -1503,7 +1503,7 @@ export class ImmersionScene {
   }
 
   private itemAsset(id: ItemId): string {
-    if (id.startsWith('sh_')) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(itemSvgMarkup(id, 64));
+    if (id.startsWith('sh_') || id.startsWith('qp_')) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(itemSvgMarkup(id, 64));
     const files: Partial<Record<ItemId, string>> = {
       paper_lantern_shard: 'lantern_shard', mirror_shard: 'mirror_shard', mirror_shard_before_fire: 'mirror_shard', mirror_shard_after_fire: 'mirror_shard', mirror_lens: 'mirror_shard', wet_key_half: 'key_half_1', wet_key_other: 'key_half_2',
       ryokan_key: 'key', kokeshi_note: 'letter', silk_thread: 'rope', matchbox: 'matches',
@@ -1997,6 +1997,9 @@ export class ImmersionScene {
         if (this.sector === 'shanghai') {
           addAction('ПРОВЕРИТЬ АРХИВНЫЙ ШЛЮЗ', 'primary', () => this.showShanghaiCorePuzzle(hs));
           if (note) note.textContent = this.state.flags.sh_archive_uploaded ? 'Пакеты синхронизированы. Цефей готов закрыть кластер.' : 'Для выхода собери пять фрагментов, создай два пакета и подключи их к шлюзу.';
+        } else if (this.sector === 'quiet') {
+          addAction('ПРОВЕРИТЬ САРКОФАГ', 'primary', () => this.showQuietCorePuzzle(hs));
+          if (note) note.textContent = this.state.flags.qp_archive_uploaded ? 'Момент 00:00 восстановлен. Цефей готов закрыть QP-BRK.' : 'Для выхода исследуй семь локаций, собери ключ полуночи и сосуд памяти, затем передай оба объекта саркофагу.';
         } else if (this.state.flags.anchor_puzzle_solved) {
           addAction('ВЫЙТИ ИЗ СЕКТОРА', 'primary', () => this.showEndingChoices());
           if (note) note.textContent = 'Якорь стабилизирован. Теперь можно покинуть сектор.';
@@ -2446,6 +2449,7 @@ export class ImmersionScene {
 
   private showEndingChoices() {
     if (this.sector === 'shanghai') { this.showShanghaiEndingChoices(); return; }
+    if (this.sector === 'quiet') { this.showQuietEndingChoices(); return; }
     if (!this.state.flags.anchor_puzzle_solved) {
       const anchor = hotspotsFor('storage').find(hs => hs.id === 'hs_anchor');
       if (anchor) this.showAnchorPuzzle(anchor);
