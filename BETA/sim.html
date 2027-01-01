@@ -177,6 +177,33 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .shanghai-complete-actions button:hover{filter:brightness(1.15);transform:translateY(-1px)}
 @media(max-width:560px){.shanghai-complete-actions{flex-direction:column}.shanghai-complete-actions button{width:100%}}
 
+
+/* Shanghai's sector map uses the same modal language and screen shell as sim.html. */
+.shanghai-route-map{position:fixed;inset:0;z-index:12000;display:grid;place-items:center;padding:clamp(10px,2.4vw,28px);opacity:0;pointer-events:none;transition:opacity .22s ease}
+.shanghai-route-map.visible{opacity:1;pointer-events:auto}
+.sh-route-backdrop{position:absolute;inset:0;background:rgba(1,6,11,.88);backdrop-filter:blur(13px)}
+.sh-route-panel{position:relative;width:min(850px,96vw);max-height:92dvh;overflow:auto;padding:clamp(18px,3vw,34px);border:1px solid rgba(43,214,242,.38);background:linear-gradient(145deg,rgba(5,22,33,.98),rgba(2,10,17,.99));box-shadow:0 28px 90px rgba(0,0,0,.7),0 0 42px rgba(43,214,242,.08);transform:translateY(12px) scale(.99);transition:transform .24s ease}
+.shanghai-route-map.visible .sh-route-panel{transform:translateY(0) scale(1)}
+.sh-route-close{position:absolute;right:12px;top:10px;width:34px;height:34px;border:1px solid rgba(110,166,180,.3);background:rgba(4,17,26,.8);color:#9bc2cc;font-size:23px;cursor:pointer}
+.sh-route-kicker{font:600 9px 'JetBrains Mono',monospace;letter-spacing:.18em;color:#55d9ec}
+.sh-route-panel h2{margin:12px 0 8px;font:800 clamp(22px,3.8vw,34px) 'JetBrains Mono',monospace;letter-spacing:.08em;color:#e4f8fc}
+.sh-route-panel>p{max-width:680px;margin:0;color:#91aeb8;font-size:11px;line-height:1.65}
+.sh-route-progress{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin:18px 0 14px;padding:10px 12px;border:1px solid rgba(43,214,242,.2);background:rgba(5,20,30,.65);font:600 8px 'JetBrains Mono',monospace;letter-spacing:.12em;color:#9beaf2}
+.sh-route-list{display:grid;grid-template-columns:1fr;gap:7px}
+.sh-route-node{display:grid;grid-template-columns:38px 110px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:84px;padding:7px 12px;border:1px solid rgba(106,151,164,.22);background:rgba(4,15,24,.82);color:#dff5f8;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .2s}
+.sh-route-node:hover:not(:disabled),.sh-route-node.current{border-color:rgba(43,214,242,.68);background:rgba(7,31,43,.96)}
+.sh-route-node:hover:not(:disabled){transform:translateX(3px)}
+.sh-route-node:disabled{opacity:.42;filter:grayscale(.5);cursor:not-allowed}
+.sh-route-index{display:grid;place-items:center;width:34px;height:34px;border:1px solid rgba(43,214,242,.35);border-radius:50%;font:700 10px 'JetBrains Mono',monospace;color:#62e1ed}
+.sh-route-image{display:block;width:100%;height:66px;background-size:cover;background-position:center;border:1px solid rgba(120,174,187,.18)}
+.sh-route-copy{display:grid;gap:6px;min-width:0}.sh-route-copy b{font:700 11px 'JetBrains Mono',monospace;letter-spacing:.08em}.sh-route-copy small,.sh-route-evidence{font:600 8px 'JetBrains Mono',monospace;letter-spacing:.09em;color:#789aa4}
+.sh-route-node.current .sh-route-copy small{color:#56e0ec}.sh-route-node.visited .sh-route-index{color:#05201d;background:#52dcb1;border-color:#52dcb1}
+.sh-route-evidence{white-space:nowrap}.sh-route-evidence.found{color:#58dcb2}
+.sh-route-link{height:5px;margin-left:28px;position:relative;background:rgba(98,143,156,.2);width:2px;height:12px}
+.sh-route-link i{display:block;width:100%;height:100%;background:#35d8e9;box-shadow:0 0 8px rgba(53,216,233,.5)}
+.sh-route-footer{display:flex;justify-content:space-between;gap:12px;margin-top:18px;padding-top:12px;border-top:1px solid rgba(110,166,180,.16);font:600 8px 'JetBrains Mono',monospace;letter-spacing:.08em;color:#698994}
+@media(max-width:620px){.sh-route-panel{padding:18px 12px}.sh-route-node{grid-template-columns:30px 74px minmax(0,1fr);gap:8px;padding:7px}.sh-route-index{width:28px;height:28px}.sh-route-image{height:58px}.sh-route-copy b{font-size:9px}.sh-route-evidence{grid-column:3;font-size:7px}.sh-route-footer{flex-direction:column}.sh-route-panel>p{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.shanghai-route-map,.sh-route-panel,.sh-route-node{transition:none}}
 .campaign-route-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:clamp(12px,3vw,34px);opacity:0;pointer-events:none;transition:opacity .24s ease}
 .campaign-route-overlay.visible{opacity:1;pointer-events:auto}
 .campaign-route-backdrop{position:absolute;inset:0;background:rgba(1,6,11,.88);backdrop-filter:blur(14px)}
