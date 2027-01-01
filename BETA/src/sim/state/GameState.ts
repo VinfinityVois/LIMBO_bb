@@ -110,7 +110,7 @@ export function defaultState(initialLocation: LocationId = 'gate'): GameState {
 export function loadState(saveKey = SAVE_KEY, initialLocation: LocationId = 'gate'): GameState {
   try {
     const raw = localStorage.getItem(saveKey);
-    if (!raw) return defaultState();
+    if (!raw) return defaultState(initialLocation);
     const p = JSON.parse(raw) as Partial<GameState>;
     const defaults = defaultState(initialLocation);
     const validGutterPattern = Array.isArray(p.gutterPattern) &&
@@ -122,7 +122,7 @@ export function loadState(saveKey = SAVE_KEY, initialLocation: LocationId = 'gat
       inventory: Array.isArray(p.inventory) ? p.inventory : [],
       droppedItems: Array.isArray(p.droppedItems) ? p.droppedItems.filter((x): x is DroppedItem => !!x && typeof x.id === 'string' && typeof x.location === 'string' && typeof x.x === 'number' && typeof x.y === 'number') : [],
       flags: p.flags || {},
-      visited: p.visited?.length ? p.visited : ['gate'],
+      visited: p.visited?.length ? p.visited : [initialLocation],
       selected: p.selected ?? null,
       ending: p.ending === 'clear' || p.ending === 'bind' || p.ending === 'break' ? p.ending : null,
       defeated: p.defeated === true,
@@ -132,14 +132,14 @@ export function loadState(saveKey = SAVE_KEY, initialLocation: LocationId = 'gat
       maskExposure: typeof p.maskExposure === 'number' ? Math.max(0, p.maskExposure) : 0,
       injuries: Array.isArray(p.injuries) ? p.injuries.filter((x): x is string => typeof x === 'string') : [],
       memories: Array.isArray(p.memories) ? p.memories.filter((x): x is string => typeof x === 'string').slice(-80) : [],
-      muted: localStorage.getItem('limbo_sim_mute') === '1',
+      muted: typeof p.muted === 'boolean' ? p.muted : localStorage.getItem('limbo_sim_mute') === '1',
       gutterPattern: validGutterPattern ? p.gutterPattern! : defaults.gutterPattern,
       campaignRunId: typeof p.campaignRunId === 'string' && p.campaignRunId ? p.campaignRunId : null,
     };
     try { localStorage.setItem('limbo_gutter_last_pattern', state.gutterPattern.join(',')); } catch { /* storage may be unavailable */ }
     return state;
   } catch {
-    return defaultState();
+    return defaultState(initialLocation);
   }
 }
 
@@ -155,6 +155,7 @@ export function saveState(s: GameState, saveKey = SAVE_KEY): void {
       completed: s.completed,
       ending: s.ending,
       defeated: s.defeated,
+      muted: s.muted,
       health: s.health,
       sanity: s.sanity,
       maskWorn: s.maskWorn,
