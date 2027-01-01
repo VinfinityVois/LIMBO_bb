@@ -1159,3 +1159,9 @@ body.employee-page {display:block}
 .archive-modal[data-kind="creature"] .modal-body{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
 .archive-modal[data-kind="creature"] .modal-art{height:calc(94dvh - 110px)!important}
 @media (max-width:800px){.archive-modal .modal-body{display:block!important}.archive-modal .modal-art{height:45dvh!important}}
+
+/* lore meter: drop old orbit decoration, centre the ring under the number */
+.lore-meter::before,.lore-meter::after,.lore-meter>*::before,.lore-meter>*::after{display:none!important}
+.lore-meter>svg,.lore-meter>div{position:static!important;inset:auto!important;margin:0!important;translate:none!important;place-self:center!important;animation:none!important}
+.lore-meter>svg{transform:rotate(-90deg)!important}
+.lore-meter>div{transform:none!important;background:none!important;border:0!important;box-shadow:none!important;z-index:1}
