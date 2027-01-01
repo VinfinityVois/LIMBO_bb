@@ -795,6 +795,8 @@ export class ImmersionScene {
     document.addEventListener('keydown', (e) => {
       if (this.diving) return;
       if (e.key === 'Escape') {
+        const routeMap = document.getElementById('shanghaiRouteMap');
+        if (routeMap) { routeMap.remove(); return; }
         if (document.getElementById('combatScreen')?.classList.contains('open')) this.combatAction('flee');
         else if (!document.getElementById('simModal')?.classList.contains('report-mode')) this.closeModal();
         return;
@@ -805,7 +807,11 @@ export class ImmersionScene {
       const key = e.key.toLowerCase();
       if (!document.getElementById('combatScreen')?.classList.contains('open')) {
         if (document.getElementById('simModal')?.classList.contains('open') || document.getElementById('spiderDialogue')) return;
-        if (key === 'm' && this.sector === 'shanghai') { this.showSectorRouteMap(); return; }
+        if (key === 'm' && this.sector === 'shanghai') {
+          const routeMap = document.getElementById('shanghaiRouteMap');
+          if (routeMap) routeMap.remove(); else this.showSectorRouteMap();
+          return;
+        }
         if (key === 'e') { this.echo(); return; }
         if (key === 'q') { simAudio.call(this.state.muted); this.makeNoise('Ты окликнул кого-то в темноте.'); return; }
         if (key === 'r') { this.useSelectedItem(); return; }
@@ -1099,7 +1105,7 @@ export class ImmersionScene {
     this.noiseEncounterPending = false;
     this.updateAwareness(2); this.state.sanity = Math.max(0,this.state.sanity-5);
     this.state.flags['encounter_' + kind] = true;
-    this.state.flags['encounter_' + kind + '_yokai'] = true;
+    this.state.flags['encounter_' + kind + (this.sector === 'shanghai' ? '_entity' : '_yokai')] = true;
     this.persistState(); this.renderVitals();
     if (kind === 'light') simAudio.monsterBlind(this.state.muted);
     else if (kind === 'sound') simAudio.monsterListener(this.state.muted);
@@ -1140,7 +1146,7 @@ export class ImmersionScene {
       this.notify(this.sector === 'shanghai' ? 'Ты замер. Слушатель потерял источник сигнала.' : 'Ты замер. Кидзё потеряла источник шума.', 'ok');
     } else if (Math.random() < .78) {
       simAudio.whisper(this.state.muted);
-      this.notify('Ты затаился. Шаги медленно удаляются.', 'ok');
+      this.notify(this.sector === 'shanghai' ? 'Ты затаился. Сигнал сущности постепенно затихает.' : 'Ты затаился. Шаги медленно удаляются.', 'ok');
       this.state.sanity = Math.max(0, this.state.sanity - 1);
     } else {
       simAudio.monster(this.state.muted);
@@ -3905,7 +3911,11 @@ export class ImmersionScene {
     // Noise gives the creature a precise trail: at maximum noise it closes in
     // considerably faster, while silence preserves the original suspense window.
     const duration = Math.max(2600, Math.round(baseDuration * (1 - (this.currentSoundLevel / 100) * .62)));
-    const dialogueLines: Record<string,string[]> = {
+    const dialogueLines: Record<string,string[]> = this.sector === 'shanghai' ? {
+      light: ['«Вспышка осталась в журнале. Я знаю, где ты».','«Свет выдал координаты, но не имя».','«Я приближаюсь по оставшемуся следу».'],
+      sound: ['«Каждый шум — это ещё один адрес».','«Город передал мне твой голос».','«Твои шаги повторяются в пустых вагонах».'],
+      dweller: ['«Разлом смещает тебя раньше, чем ты делаешь шаг».','«Маршрут всегда ведёт обратно к пустоте».','«Пять секторов. Ни одного выхода».'],
+    } : {
       light: ['«Не гаси свет. Я почти вспомнил твоё лицо».','«Ты несёшь маленькое солнце. Оно пахнет страхом».','«Остановись. Я хочу посмотреть на тебя».'],
       sound: ['«Тише. Я слышу, как ты думаешь».','«Ты повторил этот вдох. В прошлый раз он был последним».','«Не оборачивайся. Я уже стою за твоим голосом».'],
       dweller: ['«Под полом осталось место. Для ещё одного».','«Я помню, как строили эту комнату. Нас не спрашивали».','«Не стой на досках. Они помнят вес».'],
