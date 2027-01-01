@@ -2409,19 +2409,6 @@
 (function(){
  try{
   const target=document.querySelector('.sc-body')||document.querySelector('main')||document.body;
-  const raw=localStorage.getItem('limbo_sim_ryokan_v1');
-  const state=raw?JSON.parse(raw):null;
-  if(state&&state.ending){
-   const data={
-    clear:['КАНАЛ ОЧИЩЕН','Мы сохранили ясность. В следующих секторах меньше ложных сигналов.'],
-    bind:['СВЯЗЬ ПРИНЯТА','Маска запомнила нас. Чужие голоса могут открывать скрытые ответы — рассудок уязвим.'],
-   }[state.ending];
-   if(data){
-    const card=document.createElement('aside'); card.className='ending-carryover';
-    card.innerHTML='<b></b><span></span>'; card.querySelector('b').textContent=data[0]; card.querySelector('span').textContent=data[1];
-    target.prepend(card);
-   }
-  }
   const archive=JSON.parse(localStorage.getItem('limbo_campaign_archive_v1')||'null');
   if(archive&&archive.version===1&&archive.scoreCount){
    const tier=Math.max(1,Math.min(3,Number(archive.passTier)||1));
