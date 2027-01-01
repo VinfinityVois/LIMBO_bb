@@ -2324,7 +2324,78 @@ export class ImmersionScene {
     document.body.classList.add('inspection-open');
   }
 
+  private showShanghaiEndingChoices() {
+    const required = ['sh_took_memory_shard','sh_took_root_sample','sh_took_signal_fragment','sh_took_transit_key','sh_took_witness_record','crafted_sh_access_token','crafted_sh_archive_core','sh_access_token_loaded','sh_archive_core_loaded'];
+    const ready = required.every(flag => !!this.state.flags[flag]);
+    const title = document.getElementById('modalTitle');
+    const body = document.getElementById('modalBody');
+    const visual = document.getElementById('modalVisual');
+    const actions = document.getElementById('modalActions');
+    const note = document.getElementById('modalNote');
+    if (title) title.textContent = 'СЕКТОР SH-CL8 · ВЫХОД';
+    if (visual) visual.innerHTML = '<div class="ending-core-art" aria-hidden="true"><i></i><b></b><span></span></div>';
+    if (body) {
+      body.innerHTML = '';
+      const intro = document.createElement('p');
+      intro.className = 'inspection-description';
+      intro.textContent = 'Архивный шлюз отвечает. Цефей готов закрыть кластер, но перед выходом проверь собранные данные и состояние канала.';
+      body.appendChild(intro);
+      const checklist = document.createElement('ul');
+      checklist.className = 'ending-requirements exit-checklist';
+      const objectives: Array<[string,string]> = [
+        ['Осколок памяти извлечён','sh_took_memory_shard'],
+        ['Корневой отпечаток получен','sh_took_root_sample'],
+        ['Фрагмент сигнала извлечён','sh_took_signal_fragment'],
+        ['Транспортный ключ SH-08 найден','sh_took_transit_key'],
+        ['Запись свидетеля сохранена','sh_took_witness_record'],
+        ['Токен доступа собран и подключён','sh_access_token_loaded'],
+        ['Сводный архив собран и передан','sh_archive_core_loaded'],
+      ];
+      objectives.forEach(([label, flag]) => {
+        const li = document.createElement('li');
+        const done = !!this.state.flags[flag];
+        li.className = done ? 'met' : 'missing';
+        li.textContent = (done ? '✓  ' : '—  ') + label;
+        checklist.appendChild(li);
+      });
+      body.appendChild(checklist);
+      const reminder = document.createElement('p');
+      reminder.className = 'ending-outcome-copy';
+      reminder.textContent = ready
+        ? 'Все пять локаций исследованы, оба архивных пакета переданы. Выбери, что Цефей должен сделать с сигналом.'
+        : 'Канал пока не готов к закрытию. Вернись в сектор, найди недостающие данные и собери оба архивных пакета.';
+      body.appendChild(reminder);
+    }
+    if (actions) {
+      actions.innerHTML = '';
+      const choices: Array<[string,'clear'|'bind'|'break']> = [
+        ['ОЧИСТИТЬ СИГНАЛ','clear'],
+        ['ЗАКРЕПИТЬ СВЯЗЬ','bind'],
+        ['ЗАКРЫТЬ С ПОВРЕЖДЕНИЯМИ','break'],
+      ];
+      choices.forEach(([label, ending]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'inspection-action ' + (ending === 'clear' ? 'primary ending-good' : 'quiet');
+        button.textContent = label;
+        button.disabled = !ready;
+        button.addEventListener('click', () => this.chooseEnding(ending));
+        actions.appendChild(button);
+      });
+      const back = document.createElement('button');
+      back.type = 'button'; back.className = 'inspection-action quiet';
+      back.textContent = 'ОСТАТЬСЯ В СЕКТОРЕ';
+      back.addEventListener('click', () => this.closeModal());
+      actions.appendChild(back);
+    }
+    if (note) note.textContent = 'ЦЕФЕЙ · SH-CL8 · ' + (ready ? 'КАНАЛ ГОТОВ К ЗАКРЫТИЮ' : 'НЕ ХВАТАЕТ ДАННЫХ');
+    const modal = document.getElementById('simModal');
+    if (modal) { modal.hidden = false; modal.classList.add('open'); }
+    document.body.classList.add('inspection-open');
+  }
+
   private showRunReport() {
+    if (this.sector === 'shanghai') { this.showShanghaiRunReport(); return; }
     // The report must never depend on an inspection modal that another UI flow may have damaged.
     this.ensureInterfaceWindows();
     const reportRoot = document.getElementById('simModal');
@@ -2683,6 +2754,7 @@ export class ImmersionScene {
   }
 
   private chooseEnding(ending: 'clear'|'bind'|'break') {
+    if (this.sector === 'shanghai') { this.chooseShanghaiEnding(ending); return; }
     if(this.state.completed)return;
     if (!this.state.flags.anchor_puzzle_solved) { this.notify('Выход заблокирован: сначала стабилизируй якорь.', 'warn'); return; }
     this.state.completed = true;
@@ -2743,6 +2815,60 @@ export class ImmersionScene {
     this.stage.classList.add('sector-exit');
     document.body.classList.add('sector-finished');
     document.body.classList.add('sector-exit-active');
+    this.showRunReport();
+  }
+
+  private chooseShanghaiEnding(ending: 'clear'|'bind'|'break') {
+    if (this.state.completed) return;
+    const required = ['sh_took_memory_shard','sh_took_root_sample','sh_took_signal_fragment','sh_took_transit_key','sh_took_witness_record','crafted_sh_access_token','crafted_sh_archive_core','sh_access_token_loaded','sh_archive_core_loaded'];
+    if (!required.every(flag => !!this.state.flags[flag])) {
+      this.notify('Выход заблокирован: собери пять фрагментов и передай оба архивных пакета.', 'warn');
+      return;
+    }
+    this.state.completed = true;
+    this.state.ending = ending;
+    this.state.flags.sh_ending_clear = ending === 'clear';
+    this.state.flags.sh_ending_bound = ending === 'bind';
+    this.state.flags.sh_ending_broken = ending === 'break';
+    if (ending === 'clear') {
+      this.state.sanity = Math.min(100, this.state.sanity + 18);
+      this.state.flags.sh_channel_clean = true;
+    } else if (ending === 'bind') {
+      this.state.sanity = Math.max(1, this.state.sanity - 12);
+      this.state.flags.sh_channel_bound = true;
+    } else {
+      this.state.health = Math.max(1, this.state.health - 12);
+      this.state.flags.sh_channel_damaged = true;
+    }
+    this.diving = true;
+    this.stopRuntimeForExit();
+    document.getElementById('threatOverlay')?.classList.remove('open');
+    document.getElementById('combatScreen')?.classList.remove('open');
+    document.getElementById('spiderDialogue')?.remove();
+    document.getElementById('sceneCreature')?.remove();
+    document.body.classList.remove('threat-active','combat-active','threat-kind-light','threat-kind-sound','threat-kind-dweller');
+    simAudio.stopAmbient();
+    this.persistState();
+    try {
+      localStorage.setItem('limbo_scene_progress_done_2', '1');
+      const current = Number(localStorage.getItem('limbo_scene_progress') || 0);
+      localStorage.setItem('limbo_scene_progress', String(Math.max(2, current)));
+      localStorage.setItem('limbo_pass_SH03', '1');
+      window.dispatchEvent(new CustomEvent('limbo:progress'));
+    } catch { /* local sector save remains authoritative */ }
+    simAudio.complete(this.state.muted);
+    this.closeModal();
+    this.renderInv();
+    this.renderVitals();
+    const copy = ending === 'clear'
+      ? 'Канал очищен. Пять локаций синхронизированы, память сектора сохранена.'
+      : ending === 'bind'
+        ? 'Связь закреплена. В городском шуме остался ответ, который Цефей не смог расшифровать.'
+        : 'Переход закрыт с повреждениями. Часть данных восстановить не удалось.';
+    this.notify('ВЫХОД ИЗ СЕКТОРА · ' + copy, 'ok');
+    this.showSense('◇', 'Кластер SH-CL8 покинут. Данные переданы Цефею.', ending !== 'clear');
+    this.stage.classList.add('sector-exit');
+    document.body.classList.add('sector-finished', 'sector-exit-active');
     this.showRunReport();
   }
 
