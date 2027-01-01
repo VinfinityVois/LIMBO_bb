@@ -93,6 +93,8 @@ export class ImmersionScene {
   private interfaceWatchdogTimer = 0 as ReturnType<typeof setInterval> | number;
   private lastSanityExposureAt = Date.now();
   private sanityExposureTimer = 0 as ReturnType<typeof setInterval> | number;
+  private pointerFrame = 0;
+  private lastPointerEvent: MouseEvent | null = null;
 
   constructor(sector: ImmersionSector = 'ryokan') {
     simAudio.setLocked(true);
@@ -152,21 +154,29 @@ export class ImmersionScene {
 
     this.stage.addEventListener('mousemove', (e) => {
       if (this.diving) return;
-      const r = this.stage.getBoundingClientRect();
-      const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
-      const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
-      this.parallax.setMouse(nx, ny);
-      this.stage.querySelectorAll<HTMLElement>('.hotspot, .exit-btn').forEach((node) => {
-        const depth = node.classList.contains('door') ? 1.2 : node.classList.contains('loot') ? 0.85 : 0.65;
-        node.style.translate = `${nx * 22 * depth}px ${ny * 15 * depth}px`;
+      this.lastPointerEvent = e;
+      // Coalesce high-frequency mouse events into one visual update per frame.
+      if (this.pointerFrame) return;
+      this.pointerFrame = requestAnimationFrame(() => {
+        this.pointerFrame = 0;
+        const event = this.lastPointerEvent;
+        if (!event || this.diving) return;
+        const r = this.stage.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const nx = ((event.clientX - r.left) / r.width) * 2 - 1;
+        const ny = ((event.clientY - r.top) / r.height) * 2 - 1;
+        this.parallax.setMouse(nx, ny);
+        this.stage.querySelectorAll<HTMLElement>('.hotspot, .exit-btn').forEach((node) => {
+          const depth = node.classList.contains('door') ? 1.2 : node.classList.contains('loot') ? 0.85 : 0.65;
+          node.style.translate = `${nx * 22 * depth}px ${ny * 15 * depth}px`;
+        });
+        if (this.hoverCard.classList.contains('show')) {
+          const x = event.clientX + 16;
+          const y = event.clientY + 16;
+          this.hoverCard.style.left = Math.min(x, window.innerWidth - 220) + 'px';
+          this.hoverCard.style.top = Math.min(y, window.innerHeight - 120) + 'px';
+        }
       });
-      // follow hover card near cursor if visible
-      if (this.hoverCard.classList.contains('show')) {
-        const x = e.clientX + 16;
-        const y = e.clientY + 16;
-        this.hoverCard.style.left = Math.min(x, window.innerWidth - 220) + 'px';
-        this.hoverCard.style.top = Math.min(y, window.innerHeight - 120) + 'px';
-      }
     });
     this.stage.addEventListener('contextmenu', (e) => {
       if (this.diving) { e.preventDefault(); return; }
