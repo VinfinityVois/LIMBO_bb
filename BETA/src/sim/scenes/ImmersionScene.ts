@@ -97,6 +97,8 @@ export class ImmersionScene {
   constructor(sector: ImmersionSector = 'ryokan') {
     simAudio.setLocked(true);
     this.sector = sector;
+    this.monsterName = sector === 'shanghai' ? 'СЛУШАТЕЛЬ КЛАСТЕРА' : 'КИДЗЁ';
+    document.body.classList.toggle('shanghai-sector', sector === 'shanghai');
     this.saveKey = sector === 'shanghai' ? 'limbo_sim_shanghai_full_v1' : 'limbo_sim_ryokan_v1';
     this.initialLocation = sector === 'shanghai' ? 'sh_ruins' : 'gate';
     this.locationOrder = LOCATION_ORDER_BY_SECTOR[sector];
@@ -171,6 +173,10 @@ export class ImmersionScene {
   async start() {
     this.ensureInterfaceWindows();
     this.bindChrome();
+    const combatLabel = document.getElementById('combatLocationLabel');
+    const combatSub = document.getElementById('combatLocationSub');
+    if (combatLabel) combatLabel.textContent = this.sector === 'shanghai' ? 'ШАНХАЙ' : 'РЁКАН';
+    if (combatSub) combatSub.textContent = this.sector === 'shanghai' ? 'SH-CL8 · СЕКТОР' : 'RK-01 · СЕКТОР';
     if (this.state.completed) {
       this.diving = false;
       document.body.classList.add('sector-finished');
@@ -279,7 +285,8 @@ export class ImmersionScene {
   private showSectorBriefing(): Promise<void> {
     // The RK-01 briefing is a first-entry instruction, not a page-load prompt.
     // Keep the acknowledgement across refreshes and later returns to the sector.
-    if (localStorage.getItem('limbo_rk01_briefing_seen') === '1') return Promise.resolve();
+    const briefingSeenKey = 'limbo_' + this.sector + '_briefing_seen';
+    if (localStorage.getItem(briefingSeenKey) === '1') return Promise.resolve();
     this.diving = true;
     document.getElementById('sectorBriefing')?.remove();
     return new Promise(resolve => {
@@ -292,14 +299,14 @@ export class ImmersionScene {
       overlay.innerHTML = `
         <div class="sector-briefing-backdrop"></div>
         <div class="sector-briefing-panel">
-          <div class="sector-briefing-kicker">ЦЕФЕЙ · RK-01 · ПРОТОКОЛ ВХОДА</div>
+          <div class="sector-briefing-kicker">ЦЕФЕЙ · ${this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01'} · ПРОТОКОЛ ВХОДА</div>
           <h2>ПЕРЕД ВХОДОМ В СЕКТОР</h2>
-          <p class="sector-briefing-intro">Канал нестабилен. Проверь угрозы и быстрые действия перед продолжением.</p>
+          <p class="sector-briefing-intro">${this.sector === 'shanghai' ? 'Кластер 08 нестабилен. Исследуй пять локаций, собирай фрагменты данных, используй предметы и не теряй контроль над восприятием.' : 'Канал нестабилен. Проверь угрозы и быстрые действия перед продолжением.'}</p>
           <div class="sector-briefing-alerts">
-            <article><b><i class="briefing-icon" aria-hidden="true">♫</i> ЗВУК</b><strong>Кидзё слышит шум</strong><span>Эхо, звон и возня в инвентаре могут привлечь её. Чем громче звук, тем быстрее она приблизится.</span></article>
-            <article><b><i class="briefing-icon" aria-hidden="true">☼</i> СВЕТ</b><strong>Юрэй идёт на источник</strong><span>Зажжённый фонарь выдаёт положение. Погаси его, если заметишь движение в темноте.</span></article>
-            <article><b><i class="briefing-icon" aria-hidden="true">⌛</i> ВРЕМЯ И ПРЕДМЕТЫ</b><strong>Опасность истощает рассудок</strong><span>Долгое пребывание в комнате и ношение чёрного семени или сшитой маски постепенно разрушают восприятие. При нуле рассудка начинает падать здоровье.</span></article>
-            <article><b><i class="briefing-icon" aria-hidden="true">⚠</i> КОНТАКТ</b><strong>Не пропускай телеграф атаки</strong><span>В бою уклоняйся во время сигнала. Ошибка отнимает HP; атаки Кидзё дополнительно повреждают рассудок.</span></article>
+            <article><b><i class="briefing-icon" aria-hidden="true">♫</i> ЗВУК</b><strong>${this.sector === 'shanghai' ? 'Слушатель реагирует на шум' : 'Кидзё слышит шум'}</strong><span>${this.sector === 'shanghai' ? 'Эхо, быстрые действия и возня с предметами могут привлечь сущность. Чем громче звук, тем быстрее она приблизится.' : 'Эхо, звон и возня в инвентаре могут привлечь её. Чем громче звук, тем быстрее она приблизится.'}</span></article>
+            <article><b><i class="briefing-icon" aria-hidden="true">☼</i> СВЕТ</b><strong>${this.sector === 'shanghai' ? 'Свет выдаёт координаты' : 'Юрэй идёт на источник'}</strong><span>${this.sector === 'shanghai' ? 'Источники света и активные терминалы могут выдать положение. Используй окружение осторожно.' : 'Зажжённый фонарь выдаёт положение. Погаси его, если заметишь движение в темноте.'}</span></article>
+            <article><b><i class="briefing-icon" aria-hidden="true">⌛</i> ВРЕМЯ И ПРЕДМЕТЫ</b><strong>Опасность истощает рассудок</strong><span>${this.sector === 'shanghai' ? 'Длительное пребывание в нестабильных зонах и некоторые предметы влияют на рассудок. При нуле рассудка начинает падать здоровье.' : 'Долгое пребывание в комнате и ношение чёрного семени или сшитой маски постепенно разрушают восприятие. При нуле рассудка начинает падать здоровье.'}</span></article>
+            <article><b><i class="briefing-icon" aria-hidden="true">⚠</i> КОНТАКТ</b><strong>Не пропускай телеграф атаки</strong><span>${this.sector === 'shanghai' ? 'Во время контакта следи за телеграфом атаки. Уклоняйся вовремя, выбирай зону удара и применяй подходящие предметы.' : 'В бою уклоняйся во время сигнала. Ошибка отнимает HP; атаки Кидзё дополнительно повреждают рассудок.'}</span></article>
           </div>
           <div class="sector-briefing-quick-label">БЫСТРЫЕ ДЕЙСТВИЯ</div>
           <div class="sector-briefing-quick">
@@ -320,7 +327,7 @@ export class ImmersionScene {
         overlay.classList.add('closing');
         window.setTimeout(() => {
           overlay.remove();
-          localStorage.setItem('limbo_rk01_briefing_seen', '1');
+          localStorage.setItem(briefingSeenKey, '1');
           // start() releases the pause only after the briefing action has completed.
           if (action === 'echo') this.echo();
           else if (action === 'use') {
@@ -348,7 +355,8 @@ export class ImmersionScene {
   }
 
   private showControlsTutorial(): Promise<void> {
-    if (localStorage.getItem('limbo_controls_tutorial_seen') === '1') return Promise.resolve();
+    const tutorialSeenKey = 'limbo_controls_tutorial_seen_' + this.sector;
+    if (localStorage.getItem(tutorialSeenKey) === '1') return Promise.resolve();
     this.diving = true;
     return new Promise(resolve => {
       const overlay = document.createElement('section');
@@ -359,7 +367,7 @@ export class ImmersionScene {
       overlay.innerHTML = `
         <div class="sim-tutorial-backdrop"></div>
         <div class="sim-tutorial-shell">
-          <div class="sim-tutorial-kicker">ЦЕФЕЙ · ПЕРВИЧНЫЙ ИНСТРУКТАЖ / RK-01</div>
+          <div class="sim-tutorial-kicker">ЦЕФЕЙ · ПЕРВИЧНЫЙ ИНСТРУКТАЖ / ${this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01'}</div>
           <h2 id="simTutorialTitle">ПЕРЕД НАЧАЛОМ</h2>
           <p class="sim-tutorial-intro">Связь установлена. Коротко о том, как ориентироваться в секторе и не потерять важные находки.</p>
           <div class="sim-tutorial-grid">
@@ -387,7 +395,7 @@ export class ImmersionScene {
       document.body.appendChild(overlay);
       requestAnimationFrame(()=>overlay.classList.add('visible'));
       const finish = () => {
-        localStorage.setItem('limbo_controls_tutorial_seen','1');
+        localStorage.setItem(tutorialSeenKey,'1');
         overlay.classList.add('closing');
         window.setTimeout(()=>{overlay.remove();this.diving=false;resolve();},320);
       };
@@ -670,11 +678,11 @@ export class ImmersionScene {
         : 'Память прохода очищается. Архив кампании сохранён.';
       if (accept) accept.textContent = isExit ? 'СЕАНС ЗАВЕРШЁН' : 'СБРОС СОСТОЯНИЯ';
       if (cancelButton) cancelButton.remove();
-      overlay.querySelector('.wave-confirm-foot')?.replaceChildren(document.createTextNode(isExit ? 'DISCONNECTING · RK-01' : 'REINITIALIZING · RK-01'));
+      overlay.querySelector('.wave-confirm-foot')?.replaceChildren(document.createTextNode((isExit ? 'DISCONNECTING · ' : 'REINITIALIZING · ') + (this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01')));
       this.diving = true;
       if (isExit) {
         this.stopRuntimeForExit();
-        window.setTimeout(() => window.location.assign(new URL('scene-ryokan.html', window.location.href).toString()), 1550);
+        window.setTimeout(() => window.location.assign(new URL(this.sector === 'shanghai' ? 'scene-shanghai.html' : 'scene-ryokan.html', window.location.href).toString()), 1550);
       } else {
         this.stopRuntimeForExit();
         document.body.classList.add('system-reboot');
@@ -696,6 +704,7 @@ export class ImmersionScene {
 
         window.setTimeout(() => {
           const replayUrl = new URL('sim.html', window.location.href);
+          if (this.sector === 'shanghai') replayUrl.searchParams.set('scene', 'shanghai');
           replayUrl.searchParams.set('replay', String(Date.now()));
           window.location.replace(replayUrl.toString());
         }, 1550);
@@ -1423,6 +1432,7 @@ export class ImmersionScene {
   }
 
   private itemAsset(id: ItemId): string {
+    if (id.startsWith('sh_')) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(itemSvgMarkup(id, 64));
     const files: Record<ItemId, string> = {
       paper_lantern_shard: 'lantern_shard', mirror_shard: 'mirror_shard', mirror_shard_before_fire: 'mirror_shard', mirror_shard_after_fire: 'mirror_shard', mirror_lens: 'mirror_shard', wet_key_half: 'key_half_1', wet_key_other: 'key_half_2',
       ryokan_key: 'key', kokeshi_note: 'letter', silk_thread: 'rope', matchbox: 'matches',
@@ -2731,7 +2741,7 @@ export class ImmersionScene {
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
     const defeatReason = this.state.sanity <= 0 ? 'Рассудок обрушился. Тело не выдержало и остановилось.' : 'Здоровье исчерпано. Тело больше не отвечает.';
-    overlay.innerHTML = '<div class="limbo-defeat-panel"><span>СИГНАЛ ПОТЕРЯН · RK-01</span><h1>СУБЪЕКТ ПОТЕРЯН</h1><p></p><button type="button" id="defeatRestart">НАЧАТЬ ЗАНОВО</button><a href="/scene-ryokan.html">ВЕРНУТЬСЯ К ДОСЬЕ</a></div>';
+    overlay.innerHTML = '<div class="limbo-defeat-panel"><span>СИГНАЛ ПОТЕРЯН · ' + (this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01') + '</span><h1>СУБЪЕКТ ПОТЕРЯН</h1><p></p><button type="button" id="defeatRestart">НАЧАТЬ ЗАНОВО</button><a href="' + (this.sector === 'shanghai' ? '/scene-shanghai.html' : '/scene-ryokan.html') + '">ВЕРНУТЬСЯ К ДОСЬЕ</a></div>';
     const reason = overlay.querySelector('p'); if (reason) reason.textContent = defeatReason;
     document.body.appendChild(overlay);
     overlay.querySelector('#defeatRestart')?.addEventListener('click', () => { resetSim(this.saveKey, this.initialLocation); window.location.reload(); });
