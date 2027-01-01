@@ -322,6 +322,15 @@
   }
   .confirm-panel p { font-size: 0.85rem; color: var(--text-dim); margin-bottom: 1.1rem; line-height: 1.55; }
   .confirm-panel .acts { display: flex; gap: 0.55rem; justify-content: flex-end; }
+
+/* Campaign route: three linked sectors, with a camera lock on the next node. */
+.scene-map{position:relative;isolation:isolate}
+.scene-map::after{content:'';position:absolute;z-index:4;left:2%;right:2%;top:43%;height:2px;pointer-events:none;background:linear-gradient(90deg,rgba(43,214,242,.12),rgba(43,214,242,.82) 48%,rgba(43,214,242,.12));box-shadow:0 0 12px rgba(43,214,242,.5);opacity:.7}
+.scene-card{z-index:1}
+.scene-card.route-focus{z-index:5;transform:scale(1.025);border-color:rgba(43,214,242,.9);box-shadow:0 0 0 1px rgba(43,214,242,.22),0 0 42px rgba(43,214,242,.22)}
+.scene-card.route-focus .thumb img{filter:saturate(1.12) brightness(.72) contrast(1.1)}
+.scene-card.route-focus .badge{background:rgba(7,28,39,.94);border-color:#2bd6f2}
+@media(max-width:960px){.scene-map::after{left:50%;right:auto;top:3%;bottom:3%;width:2px;height:auto;background:linear-gradient(180deg,rgba(43,214,242,.12),rgba(43,214,242,.82),rgba(43,214,242,.12))}.scene-card.route-focus{transform:scale(1.012)}}
 </style>
 <link rel="stylesheet" href="css/navigation-unified.css">
   <link rel="stylesheet" href="css/responsive-adaptive.css">
@@ -558,6 +567,11 @@
       }
       if ($('meta3')) $('meta3').textContent = 'Озеро · санаторий · ДОСТУПНА';
     }
+
+    // Keep the camera focus on the next available campaign node.
+    const focus = !d1 ? n1 : !d2 ? n2 : !d3 ? n3 : n3;
+    [n1, n2, n3].forEach(node => node.classList.remove('route-focus'));
+    focus?.classList.add('route-focus');
 
     // telemetry defaults
     const idx = Math.min(Math.max(progress, 0), 2);
