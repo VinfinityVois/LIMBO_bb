@@ -103,6 +103,27 @@ export class ImmersionScene {
     this.initialLocation = sector === 'shanghai' ? 'sh_ruins' : 'gate';
     this.locationOrder = LOCATION_ORDER_BY_SECTOR[sector];
     this.state = loadState(this.saveKey, this.initialLocation);
+    if (sector === 'shanghai' && !localStorage.getItem(this.saveKey)) {
+      try {
+        const legacy = JSON.parse(localStorage.getItem('limbo_sim_shanghai_v1') || 'null') as { zone?: string; evidence?: string[]; visited?: string[]; completed?: boolean; muted?: boolean } | null;
+        if (legacy) {
+          const zones: Record<string, LocationId> = { ruins:'sh_ruins', garden:'sh_garden', fault:'sh_fault', metro:'sh_metro', channel:'sh_channel' };
+          const items: Record<string, ItemId> = { memory_shard:'sh_memory_shard', root_sample:'sh_root_sample', signal_fragment:'sh_signal_fragment', transit_key:'sh_transit_key', witness_record:'sh_witness_record' };
+          this.state.location = zones[legacy.zone || ''] || this.initialLocation;
+          this.state.visited = (legacy.visited || ['ruins']).map(id => zones[id]).filter((id): id is LocationId => !!id);
+          if (!this.state.visited.includes(this.state.location)) this.state.visited.push(this.state.location);
+          this.state.inventory = (legacy.evidence || []).map(id => items[id]).filter((id): id is ItemId => !!id);
+          this.state.inventory.forEach(id => { this.state.flags['collected_' + id] = true; });
+          this.state.flags.sh_took_memory_shard = this.state.inventory.includes('sh_memory_shard');
+          this.state.flags.sh_took_root_sample = this.state.inventory.includes('sh_root_sample');
+          this.state.flags.sh_took_signal_fragment = this.state.inventory.includes('sh_signal_fragment');
+          this.state.flags.sh_took_transit_key = this.state.inventory.includes('sh_transit_key');
+          this.state.flags.sh_took_witness_record = this.state.inventory.includes('sh_witness_record');
+          this.state.muted = !!legacy.muted;
+          this.state.completed = !!legacy.completed;
+        }
+      } catch { /* ignore unreadable pre-engine Shanghai save */ }
+    }
     // Ryokan-only migration: never apply its anchor flags to another sector.
     if (sector === 'ryokan') {
       if (this.state.flags.anchor_warned) this.state.flags.anchor_step_bell = true;
@@ -1667,6 +1688,12 @@ export class ImmersionScene {
     // Contextual item use: these interactions are intentionally tied to visible world objects.
     const selected = this.state.selected;
     if (this.sector === 'shanghai' && hs.id === 'sh_signal_archive' && selected) {
+      const evidenceRequired = ['sh_took_memory_shard','sh_took_root_sample','sh_took_signal_fragment','sh_took_transit_key','sh_took_witness_record'];
+      if (!evidenceRequired.every(flag => !!this.state.flags[flag])) {
+        simAudio.deny(this.state.muted);
+        this.notify('Архив закрыт: сначала исследуй все пять локаций и собери исходные фрагменты.', 'warn');
+        return;
+      }
       const expected = !this.state.flags.sh_access_token_loaded ? 'sh_access_token' : !this.state.flags.sh_archive_core_loaded ? 'sh_archive_core' : null;
       if (!expected || selected !== expected) {
         simAudio.deny(this.state.muted);
@@ -3006,7 +3033,7 @@ export class ImmersionScene {
       this.state.flags.creatures_weakened = true;
     }
     this.persistState();
-    markSceneDone();
+    if (this.sector === 'ryokan') markSceneDone();
     simAudio.complete(this.state.muted);
     this.closeModal();
     this.renderInv();
