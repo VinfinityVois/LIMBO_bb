@@ -32,7 +32,7 @@ export class ParallaxRenderer {
   }
 
   resize(w: number, h: number) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     this.w = w;
     this.h = h;
     this.canvas.width = Math.floor(w * dpr);
@@ -49,7 +49,7 @@ export class ParallaxRenderer {
   }
 
   private resetRain() {
-    const count = Math.max(120, Math.min(260, Math.floor((this.w * this.h) / 5200)));
+    const count = Math.max(72, Math.min(150, Math.floor((this.w * this.h) / 11000)));
     this.rainDrops = Array.from({ length: count }, () => ({
       x: Math.random() * (this.w + 100) - 50,
       y: Math.random() * (this.h + 100) - 50,
@@ -66,13 +66,28 @@ export class ParallaxRenderer {
     this.filter = filter;
     return new Promise((resolve) => {
       const im = new Image();
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        resolve(ok);
+      };
+      // A broken or stalled background must never hold the whole sector boot forever.
+      const timeout = window.setTimeout(() => {
+        if (token === this.imageLoadToken) this.img = null;
+        im.onload = null;
+        im.onerror = null;
+        finish(false);
+      }, 8000);
+      im.decoding = 'async';
       im.onload = () => {
         if (token === this.imageLoadToken) this.img = im;
-        resolve(token === this.imageLoadToken);
+        finish(token === this.imageLoadToken);
       };
       im.onerror = () => {
         if (token === this.imageLoadToken) this.img = null;
-        resolve(false);
+        finish(false);
       };
       im.src = src;
     });
@@ -81,11 +96,18 @@ export class ParallaxRenderer {
   start() {
     if (this.running) return;
     this.running = true;
-    const loop = () => {
+    let lastDrawAt = 0;
+    const frameInterval = 1000 / 30;
+    const loop = (now: number) => {
       if (!this.running) return;
-      this.mx += (this.tx - this.mx) * 0.045;
-      this.my += (this.ty - this.my) * 0.045;
-      this.draw();
+      // The scene contains several animated HUD layers; cap canvas work to 30 FPS
+      // and skip rendering while the tab is backgrounded to avoid saturating the GPU.
+      if (!document.hidden && now - lastDrawAt >= frameInterval) {
+        lastDrawAt = now;
+        this.mx += (this.tx - this.mx) * 0.045;
+        this.my += (this.ty - this.my) * 0.045;
+        this.draw();
+      }
       this.raf = requestAnimationFrame(loop);
     };
     this.raf = requestAnimationFrame(loop);
