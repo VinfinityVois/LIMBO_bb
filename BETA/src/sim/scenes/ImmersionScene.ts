@@ -717,7 +717,7 @@ export class ImmersionScene {
         : 'Память прохода очищается. Архив кампании сохранён.';
       if (accept) accept.textContent = isExit ? 'СЕАНС ЗАВЕРШЁН' : 'СБРОС СОСТОЯНИЯ';
       if (cancelButton) cancelButton.remove();
-      overlay.querySelector('.wave-confirm-foot')?.replaceChildren(document.createTextNode((isExit ? 'DISCONNECTING · ' : 'REINITIALIZING · ') + (this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01')));
+      overlay.querySelector('.wave-confirm-foot')?.replaceChildren(document.createTextNode((isExit ? 'DISCONNECTING · ' : 'REINITIALIZING · ') + this.sectorCode));
       this.diving = true;
       if (isExit) {
         this.stopRuntimeForExit();
@@ -827,7 +827,7 @@ export class ImmersionScene {
           return;
         }
         if (key === 'e') { this.echo(); return; }
-        if (key === 'q') { simAudio.call(this.state.muted); this.makeNoise('Ты окликнул кого-то в темноте.'); return; }
+        if (key === 'q') { simAudio.call(this.state.muted); this.makeNoise(this.sector === 'shanghai' ? 'Ты окликаешь кого-то среди городского шума.' : this.sector === 'quiet' ? 'Ты окликаешь кого-то в пустой палате.' : 'Ты окликнул кого-то в темноте.'); return; }
         if (key === 'r') { this.useSelectedItem(); return; }
         if (key === 'f' && this.state.selected) { this.openItemExam(this.state.selected); return; }
         if (key === 'x' && this.state.selected) { this.dropItem(this.state.selected); return; }
@@ -1130,7 +1130,9 @@ export class ImmersionScene {
     document.body.classList.add('threat-active','threat-kind-' + kind);
     const radar = document.getElementById('radarSignal'); if (radar) radar.textContent = this.sector === 'shanghai'
       ? (kind === 'light' ? 'ФАНТОМ ОБНАРУЖЕН' : kind === 'sound' ? 'СИГНАЛ ЗАСЕЧЁН' : 'РАЗЛОМ АКТИВЕН')
-      : (kind === 'light' ? 'СВЕТ ОБНАРУЖЕН' : kind === 'sound' ? 'ШУМ ЗАСЕЧЁН' : 'ПРИСУТСТВИЕ РЯДОМ');
+      : this.sector === 'quiet'
+        ? (kind === 'light' ? 'ТЕНЬ ОБНАРУЖЕНА' : kind === 'sound' ? 'ЭХО ЗАСЕЧЕНО' : 'СКЛЕП ОТКРЫТ')
+        : (kind === 'light' ? 'СВЕТ ОБНАРУЖЕН' : kind === 'sound' ? 'ШУМ ЗАСЕЧЁН' : 'ПРИСУТСТВИЕ РЯДОМ');
     const panel=document.getElementById('threatOverlay');
     const title=document.getElementById('threatTitle');
     const copy=document.getElementById('threatText');
@@ -3893,11 +3895,15 @@ export class ImmersionScene {
     el.className = 'scene-creature scene-creature-' + this.threatKind;
     const creatureLine = this.sector === 'shanghai'
       ? (this.threatKind === 'light' ? '«Координаты отмечены. Свет оставил тебя здесь».' : this.threatKind === 'sound' ? '«Тише. Я уже собрал твой голос в пакет».' : '«Разлом не закончен. Здесь есть место ещё для одного».')
-      : (this.threatKind === 'light' ? '«Не гаси свет. Я почти вспомнил твоё лицо».' : this.threatKind === 'sound' ? '«Тише. Я слышу, как ты думаешь».' : '«Под полом осталось место. Для ещё одного».');
+      : this.sector === 'quiet'
+        ? (this.threatKind === 'light' ? '«Часы остановились, но тень продолжает идти».' : this.threatKind === 'sound' ? '«Тише. В палате кто-то повторяет твой вдох».' : '«Полночь не отпускает тех, кто уже был здесь».')
+        : (this.threatKind === 'light' ? '«Не гаси свет. Я почти вспомнил твоё лицо».' : this.threatKind === 'sound' ? '«Тише. Я слышу, как ты думаешь».' : '«Под полом осталось место. Для ещё одного».');
     el.innerHTML = `<img class="creature-sprite" src="/assets/game/creatures/${this.threatKind === 'light' ? 'blind' : this.threatKind === 'sound' ? 'listener' : 'lodger'}.png" alt=""><span class="creature-dialogue">${creatureLine}</span>`;
     el.setAttribute('aria-label', this.sector === 'shanghai'
       ? (this.threatKind === 'light' ? 'Световой фантом' : this.threatKind === 'sound' ? 'Слушатель кластера' : 'Обитатель разлома')
-      : (this.threatKind === 'light' ? 'Юрэй / онрё' : this.threatKind === 'sound' ? 'Кидзё' : 'Рокудзё'));
+      : this.sector === 'quiet'
+        ? (this.threatKind === 'light' ? 'Тень башни' : this.threatKind === 'sound' ? 'Плакальщик' : 'Стригой')
+        : (this.threatKind === 'light' ? 'Юрэй / онрё' : this.threatKind === 'sound' ? 'Кидзё' : 'Рокудзё'));
     this.stage.appendChild(el);
     requestAnimationFrame(() => el.classList.add('visible'));
   }
