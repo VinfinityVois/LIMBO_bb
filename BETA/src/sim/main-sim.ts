@@ -1,5 +1,6 @@
 import { ImmersionScene } from './scenes/ImmersionScene';
 import { ShanghaiScene } from './scenes/ShanghaiScene';
+import { QuietScene } from './scenes/QuietScene';
 
 function boot() {
   const root = document.getElementById('simStage');
@@ -8,7 +9,8 @@ function boot() {
     return;
   }
   const params = new URLSearchParams(window.location.search);
-  const scene = params.get('scene')?.toLowerCase() === 'shanghai' ? new ShanghaiScene() : new ImmersionScene();
+  const sceneId = params.get('scene')?.toLowerCase();
+  const scene = sceneId === 'shanghai' ? new ShanghaiScene() : sceneId === 'quiet' ? new QuietScene() : new ImmersionScene();
   void scene.start().catch((e) => {
     console.error('[SIM]', e);
     const err = document.getElementById('stageError');
