@@ -168,6 +168,32 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
   .hud-radar{display:none}
 }
 @media (max-width:900px){.sense-feed{display:none}}
+
+/* Campaign route is an in-site overlay, keeping the player in the LIMBO shell. */
+.campaign-route-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:clamp(12px,3vw,34px);opacity:0;pointer-events:none;transition:opacity .24s ease}
+.campaign-route-overlay.visible{opacity:1;pointer-events:auto}
+.campaign-route-backdrop{position:absolute;inset:0;background:rgba(1,6,11,.88);backdrop-filter:blur(14px)}
+.campaign-route-window{position:relative;width:min(980px,100%);max-height:min(90dvh,780px);overflow:auto;padding:clamp(22px,4vw,48px);border:1px solid rgba(43,214,242,.38);background:linear-gradient(145deg,rgba(5,22,33,.98),rgba(2,10,17,.99));box-shadow:0 30px 100px rgba(0,0,0,.7),0 0 55px rgba(43,214,242,.1);transform:translateY(14px) scale(.985);transition:transform .28s ease}
+.campaign-route-overlay.visible .campaign-route-window{transform:translateY(0) scale(1)}
+.campaign-route-close{position:absolute;right:14px;top:10px;width:36px;height:36px;border:1px solid rgba(110,166,180,.3);background:rgba(4,17,26,.8);color:#9bc2cc;font-size:25px;cursor:pointer}
+.campaign-route-kicker{font:600 9px 'JetBrains Mono',monospace;letter-spacing:.18em;color:#55d9ec}
+.campaign-route-window h2{margin:12px 0;font:800 clamp(22px,4vw,36px) 'JetBrains Mono',monospace;letter-spacing:.08em;color:#e4f8fc}
+.campaign-route-window>p{max-width:680px;color:#91aeb8;font-size:12px;line-height:1.7}
+.campaign-route-cards{display:grid;grid-template-columns:1fr 54px 1fr 54px 1fr;align-items:center;margin:28px 0}
+.campaign-route-card{min-height:145px;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:17px;border:1px solid rgba(110,166,180,.22);background:rgba(5,19,29,.85)}
+.campaign-route-card span,.campaign-route-card small{font:600 8px 'JetBrains Mono',monospace;letter-spacing:.12em;color:#72939e}
+.campaign-route-card b{font:700 15px 'JetBrains Mono',monospace;letter-spacing:.08em;color:#d9f4f8}
+.campaign-route-card.complete{border-color:rgba(50,210,165,.45)}.campaign-route-card.complete span,.campaign-route-card.complete small{color:#52dcb1}
+.campaign-route-card.available{border-color:rgba(43,214,242,.62);box-shadow:0 0 25px rgba(43,214,242,.08)}.campaign-route-card.available span,.campaign-route-card.available small{color:#55d9ec}
+.campaign-route-card.locked{opacity:.38;filter:saturate(.4)}
+.campaign-route-connector{height:2px;background:linear-gradient(90deg,rgba(43,214,242,.65),rgba(43,214,242,.15));box-shadow:0 0 9px rgba(43,214,242,.22)}
+.campaign-route-connector.locked{background:rgba(110,166,180,.18);box-shadow:none}
+.campaign-route-actions{display:flex;align-items:center;gap:14px;border-top:1px solid rgba(110,166,180,.18);padding-top:20px}
+.campaign-route-start,.campaign-route-stay{min-height:46px;padding:0 20px;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.12em;cursor:pointer}
+.campaign-route-start{border:1px solid #45d9e8;background:linear-gradient(110deg,#20b8cc,#49dfeb);color:#03141a}
+.campaign-route-stay{border:1px solid rgba(110,166,180,.25);background:transparent;color:#9bb8c0}
+@media(max-width:720px){.campaign-route-cards{grid-template-columns:1fr;gap:8px}.campaign-route-connector{width:2px;height:18px;margin-left:24px}.campaign-route-card{min-height:94px}.campaign-route-actions{align-items:stretch;flex-direction:column}.campaign-route-start,.campaign-route-stay{width:100%}}
+@media(prefers-reduced-motion:reduce){.campaign-route-overlay,.campaign-route-window{transition:none}}
 </style>
 <link rel="stylesheet" href="/css/sim-layout-refine.css" />
 <link rel="stylesheet" href="/css/sanity-effects.css" />
