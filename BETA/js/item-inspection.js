@@ -41,6 +41,11 @@
     return Object.keys(names).find(id => names[id].toLowerCase() === String(title).trim().toLowerCase()) || '';
   }
   function enhance(modal) {
+    // This dossier enhancer is a legacy Ryokan-only layer: its item catalogue,
+    // recipes and effects do not describe Shanghai or Quiet Place. Those sectors
+    // use the shared ImmersionScene inspection UI directly; do not rewrite their
+    // modal DOM while their action handlers are running.
+    if (document.body.classList.contains('shanghai-sector') || document.body.classList.contains('quiet-sector')) return;
     if (!modal.classList.contains('open')) return;
     const panel = modal.querySelector('.sim-modal-panel');
     const titleNode = modal.querySelector('#modalTitle');
@@ -204,6 +209,12 @@
       });
     };
     const observer = new MutationObserver(() => {
+      // Stop observing entirely once a non-Ryokan sector has booted. Its modal
+      // is owned by ImmersionScene and must not be transformed by this script.
+      if (document.body.classList.contains('shanghai-sector') || document.body.classList.contains('quiet-sector')) {
+        observer.disconnect();
+        return;
+      }
       if (modal.classList.contains('open')) queueEnhance();
       else {
         modal.classList.remove('item-inspection-mode');
