@@ -3944,6 +3944,40 @@ export class ImmersionScene {
   }
 
   private combatItemInfo(id: ItemId): { usable: boolean; reason: string } {
+    if (this.sector === 'quiet') {
+      switch (id) {
+        case 'qp_water_sample':
+          return this.state.sanity <= 90 && !this.state.flags.qp_combat_water_sample_used
+            ? { usable:true, reason:'+10 рассудка. Озёрная вода возвращает ясность на один ход; сосуд сохраняется для саркофага.' }
+            : { usable:false, reason:'Рассудок стабилен или вода уже применялась.' };
+        case 'qp_tomb_glyph':
+          return !this.state.flags.qp_combat_tomb_glyph_used
+            ? { usable:true, reason:'Глиф наносит 8 урона и даёт +20 инициативы. Отпечаток сохраняется.' }
+            : { usable:false, reason:'Глиф уже применялся в этом контакте.' };
+        case 'qp_patient_tag':
+          return (this.state.health <= 88 || this.state.sanity <= 84) && !this.state.flags.qp_combat_patient_tag_used
+            ? { usable:true, reason:'+10 здоровья и +12 рассудка. Бирка сохраняется.' }
+            : { usable:false, reason:'Стабилизация пока не требуется или бирка уже использовалась.' };
+        case 'qp_clock_gear':
+          return !this.state.flags.qp_combat_clock_gear_used
+            ? { usable:true, reason:'Замедляет атаку и даёт +28 инициативы. Шестерня сохраняется.' }
+            : { usable:false, reason:'Механизм уже сбил ритм атаки.' };
+        case 'qp_lantern_vial':
+          return !this.state.flags.qp_combat_lantern_vial_used
+            ? { usable:true, reason:'Холодное пламя наносит 10 урона и даёт +18 инициативы. Сосуд сохраняется.' }
+            : { usable:false, reason:'Пламя уже применялось в этом контакте.' };
+        case 'qp_medical_record':
+          return !this.state.flags.qp_combat_medical_record_used
+            ? { usable:true, reason:'Раскрывает паттерн противника: ослабляет следующую атаку и даёт +18 инициативы.' }
+            : { usable:false, reason:'История пациента уже расшифрована в бою.' };
+        case 'qp_crypt_rubbing':
+          return !this.state.flags.qp_combat_crypt_rubbing_used
+            ? { usable:true, reason:'Отпечаток проявляет слабое место и даёт +22 инициативы.' }
+            : { usable:false, reason:'Символ склепа уже прочитан в контакте.' };
+        default:
+          return { usable:false, reason:'Архивный объект не предназначен для боя. Сохрани ключ полуночи и сосуд памяти для саркофага.' };
+      }
+    }
     if (this.sector === 'shanghai') {
       switch (id) {
         case 'sh_memory_shard':
@@ -4079,7 +4113,48 @@ export class ImmersionScene {
       if (!id) { this.updateCombatHud('Выбери предмет в инвентаре, затем нажми ПРЕДМЕТ.'); return; }
       const availability = this.combatItemInfo(id);
       if (!availability.usable) { this.updateCombatHud(availability.reason); return; }
-      if (this.sector === 'shanghai' && id.startsWith('sh_')) {
+      if (this.sector === 'quiet' && id.startsWith('qp_')) {
+        if (id === 'qp_water_sample') {
+          this.state.sanity = Math.min(100,this.state.sanity+10);
+          this.state.flags.qp_combat_water_sample_used = true;
+          log = 'Озёрная вода смывает шум из памяти. +10 рассудка. Сосуд сохранён.';
+        } else if (id === 'qp_tomb_glyph') {
+          this.monsterHp = Math.max(0,this.monsterHp-8);
+          this.initiative = Math.min(100,this.initiative+20);
+          this.state.flags.qp_combat_tomb_glyph_used = true;
+          log = 'Глиф вспыхивает на коже существа. 8 урона · +20 инициативы. Отпечаток сохранён.';
+        } else if (id === 'qp_patient_tag') {
+          this.state.health = Math.min(100,this.state.health+10);
+          this.state.sanity = Math.min(100,this.state.sanity+12);
+          this.state.flags.qp_combat_patient_tag_used = true;
+          log = 'Бирка возвращает данные субъекта. +10 HP · +12 рассудка. Предмет сохранён.';
+        } else if (id === 'qp_clock_gear') {
+          this.enemyLegsSlowed = true;
+          this.initiative = Math.min(100,this.initiative+28);
+          this.state.flags.qp_combat_clock_gear_used = true;
+          log = 'Шестерня сдвигает телеграф атаки. Противник замедлен · +28 инициативы.';
+        } else if (id === 'qp_lantern_vial') {
+          this.monsterHp = Math.max(0,this.monsterHp-10);
+          this.initiative = Math.min(100,this.initiative+18);
+          this.state.flags.qp_combat_lantern_vial_used = true;
+          log = 'Холодное пламя разрезает силуэт. 10 урона · +18 инициативы. Сосуд сохранён.';
+        } else if (id === 'qp_medical_record') {
+          this.enemyArmsWeakened = true;
+          this.initiative = Math.min(100,this.initiative+18);
+          this.state.flags.qp_combat_medical_record_used = true;
+          log = 'История последней ночи раскрывает паттерн. Следующий удар ослаблен · +18 инициативы.';
+        } else if (id === 'qp_crypt_rubbing') {
+          this.enemyLegsSlowed = true;
+          this.initiative = Math.min(100,this.initiative+22);
+          this.state.flags.qp_combat_crypt_rubbing_used = true;
+          log = 'Отпечаток склепа проявляет слабое место. Противник замедлен · +22 инициативы.';
+        } else {
+          this.updateCombatHud('Ключ полуночи и сосуд памяти нужно сохранить для саркофага.'); return;
+        }
+        this.state.flags['used_' + id] = true;
+        this.state.selected = null;
+        this.renderInv(); this.renderVitals(); this.renderCombatInventory();
+      } else if (this.sector === 'shanghai' && id.startsWith('sh_')) {
         if (id === 'sh_memory_shard') {
           this.state.sanity = Math.min(100, this.state.sanity + 10);
           this.state.flags.sh_combat_memory_shard_used = true;
@@ -4149,7 +4224,12 @@ export class ImmersionScene {
     this.combatTurn++; this.initiative=Math.max(0,this.initiative-22);
     if (this.state.injuries.includes('bleed')) { this.state.health=Math.max(0,this.state.health-2); log+=' Кровь продолжает уходить: -2 HP.'; }
     this.renderVitals(); this.renderCombatWounds();
-    const creatureWhispers: Record<string,string[]> = this.sector === 'shanghai' ? {
+    const creatureWhispers: Record<string,string[]> = this.sector === 'quiet' ? {
+      spider: ['«Этот сигнал не связан с QP-BRK».'],
+      light: ['«Полночь не освещает. Она проявляет».','«Ты несёшь пламя, которое не помнит огня».'],
+      sound: ['«В палате никто не спит. Только повторяет».','«Тихо. Вода уже услышала твой шаг».'],
+      dweller: ['«Часы не остановились. Они удерживают тебя».','«Ты уже лежал в этой палате».'],
+    } : this.sector === 'shanghai' ? {
       spider: ['Сигнал Дзёрогумо не относится к SH-CL8.'],
       light: ['«Я запомнил вспышку. Следующий импульс будет точнее».','«Твой свет уже стал частью карты».'],
       sound: ['«Ты повторяешься. Я уже знаю, где будет следующий звук».','«Город передал мне твой голос».'],
@@ -4167,6 +4247,11 @@ export class ImmersionScene {
 
   private enemyAttackDescription() {
     if (this.spiderInCombat) return 'Дзёрогумо поднимает руки. Между пальцами натягиваются нити.';
+    if (this.sector === 'quiet') {
+      if (this.threatKind === 'light') return 'Тень башни собирает холодное пламя в узкий импульс.';
+      if (this.threatKind === 'sound') return 'Плакальщик набирает воздух из пустой палаты.';
+      return 'Стригой выходит из склепа, не отбрасывая тени.';
+    }
     if (this.sector === 'shanghai') {
       if (this.threatKind === 'light') return 'Фантом сжимает остаточный свет в направленный импульс.';
       if (this.threatKind === 'sound') return 'Слушатель собирает звуковую волну перед ударом.';
