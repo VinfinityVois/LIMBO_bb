@@ -809,7 +809,7 @@ export class ImmersionScene {
     document.addEventListener('keydown', (e) => {
       if (this.diving) return;
       if (e.key === 'Escape') {
-        const routeMap = document.getElementById('shanghaiRouteMap');
+        const routeMap = document.getElementById('sectorRouteMap');
         if (routeMap) { routeMap.remove(); return; }
         if (document.getElementById('combatScreen')?.classList.contains('open')) this.combatAction('flee');
         else if (!document.getElementById('simModal')?.classList.contains('report-mode')) this.closeModal();
@@ -822,7 +822,7 @@ export class ImmersionScene {
       if (!document.getElementById('combatScreen')?.classList.contains('open')) {
         if (document.getElementById('simModal')?.classList.contains('open') || document.getElementById('spiderDialogue')) return;
         if (key === 'm' && this.sector !== 'ryokan') {
-          const routeMap = document.getElementById('shanghaiRouteMap');
+          const routeMap = document.getElementById('sectorRouteMap');
           if (routeMap) routeMap.remove(); else this.showSectorRouteMap();
           return;
         }
@@ -2483,26 +2483,35 @@ export class ImmersionScene {
   }
 
   private showSectorRouteMap() {
-    if (this.sector !== 'shanghai' || document.getElementById('shanghaiRouteMap')) return;
+    if (this.sector === 'ryokan' || document.getElementById('sectorRouteMap')) return;
     const overlay = document.createElement('section');
-    overlay.id = 'shanghaiRouteMap';
+    overlay.id = 'sectorRouteMap';
     overlay.className = 'shanghai-route-map';
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
     const furthest = Math.max(...this.state.visited.map(id => this.locationOrder.indexOf(id)), 0);
-    const evidence = ['sh_took_memory_shard','sh_took_root_sample','sh_took_signal_fragment','sh_took_transit_key','sh_took_witness_record'].filter(flag => !!this.state.flags[flag]);
+    const itemForLocation: Partial<Record<LocationId,ItemId>> = this.sector === 'shanghai' ? {
+      sh_ruins:'sh_memory_shard', sh_garden:'sh_root_sample', sh_fault:'sh_signal_fragment',
+      sh_metro:'sh_transit_key', sh_channel:'sh_witness_record',
+    } : {
+      qp_lake:'qp_water_sample', qp_grave:'qp_tomb_glyph', qp_sanatorium:'qp_patient_tag',
+      qp_tower:'qp_clock_gear', qp_village:'qp_lantern_vial', qp_hall:'qp_medical_record', qp_crypt:'qp_crypt_rubbing',
+    };
+    const evidence = Object.keys(itemForLocation).filter(id => {
+      const item = itemForLocation[id as LocationId];
+      const prefix = this.sector === 'shanghai' ? 'sh_took_' : 'qp_took_';
+      return !!item && (this.state.inventory.includes(item) || !!this.state.flags[prefix + item.replace(this.sector === 'shanghai' ? 'sh_' : 'qp_','')]);
+    });
     const cards = this.locationOrder.map((id,index) => {
       const loc = LOCATIONS[id];
       const visited = this.state.visited.includes(id);
       const unlocked = index <= furthest + 1;
       const current = this.state.location === id;
-      const itemForLocation: Partial<Record<LocationId,ItemId>> = {
-        sh_ruins:'sh_memory_shard', sh_garden:'sh_root_sample', sh_fault:'sh_signal_fragment',
-        sh_metro:'sh_transit_key', sh_channel:'sh_witness_record',
-      };
-      const found = !!itemForLocation[id] && (this.state.inventory.includes(itemForLocation[id]!) || !!this.state.flags['sh_took_' + itemForLocation[id]!.replace('sh_','')]);
+      const itemId = itemForLocation[id];
+      const prefix = this.sector === 'shanghai' ? 'sh_took_' : 'qp_took_';
+      const found = !!itemId && (this.state.inventory.includes(itemId) || !!this.state.flags[prefix + itemId.replace(this.sector === 'shanghai' ? 'sh_' : 'qp_','')]);
       return '<button type="button" class="sh-route-node ' + (current?'current ': '') + (visited?'visited ':'') + (!unlocked?'locked':'') + '" data-zone="' + id + '" ' + (!unlocked?'disabled':'') + '>' +
-        '<span class="sh-route-index">0' + (index+1) + '</span>' +
+        '<span class="sh-route-index">' + String(index+1).padStart(2,'0') + '</span>' +
         '<span class="sh-route-image" style="background-image:url(\'' + loc.image + '\')"></span>' +
         '<span class="sh-route-copy"><b>' + loc.title + '</b><small>' + (current?'ТЕКУЩАЯ ЛОКАЦИЯ':visited?'ПОСЕЩЕНА':unlocked?'ДОСТУПНА':'ЗАБЛОКИРОВАНА') + '</small></span>' +
         '<i class="sh-route-evidence ' + (found?'found':'') + '">' + (found?'ДАННЫЕ':'НЕТ ДАННЫХ') + '</i></button>' +
@@ -2510,9 +2519,11 @@ export class ImmersionScene {
     }).join('');
     overlay.innerHTML = '<div class="sh-route-backdrop" data-map-close></div>' +
       '<div class="sh-route-panel"><button type="button" class="sh-route-close" data-map-close aria-label="Закрыть карту">×</button>' +
-      '<div class="sh-route-kicker">ЦЕФЕЙ · SH-CL8 · НАВИГАЦИОННЫЙ ПРОТОКОЛ</div>' +
-      '<h2>КАРТА КЛАСТЕРА</h2><p>Пять локаций связаны единым маршрутом. Можно вернуться в посещённый сектор или продолжить исследование следующего узла.</p>' +
-      '<div class="sh-route-progress"><span>ПОСЕЩЕНО · ' + this.state.visited.length + ' / 5</span><span>ДАННЫХ · ' + evidence.length + ' / 5</span></div>' +
+      '<div class="sh-route-kicker">ЦЕФЕЙ · ' + this.sectorCode + ' · НАВИГАЦИОННЫЙ ПРОТОКОЛ</div>' +
+      '<h2>КАРТА СЕКТОРА</h2><p>' + (this.sector === 'shanghai'
+        ? 'Пять локаций связаны единым маршрутом. Можно вернуться в посещённый сектор или продолжить исследование следующего узла.'
+        : 'Семь узлов QP-BRK связаны единым маршрутом. Возвращайся к посещённым местам, чтобы проверить новые следы и собрать недостающие артефакты.') + '</p>' +
+      '<div class="sh-route-progress"><span>ПОСЕЩЕНО · ' + this.state.visited.length + ' / ' + this.locationOrder.length + '</span><span>ДАННЫХ · ' + evidence.length + ' / ' + Object.keys(itemForLocation).length + '</span></div>' +
       '<div class="sh-route-list">' + cards + '</div>' +
       '<div class="sh-route-footer"><span>ESC / M · ЗАКРЫТЬ КАРТУ</span><span>ДОСТУП ОПРЕДЕЛЯЕТСЯ ПРОГРЕССОМ СЕКТОРА</span></div></div>';
     document.body.appendChild(overlay);
