@@ -2688,7 +2688,6 @@ export class ImmersionScene {
     overlay.className = 'shanghai-route-map';
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
-    const furthest = Math.max(...this.state.visited.map(id => this.locationOrder.indexOf(id)), 0);
     const itemForLocation: Partial<Record<LocationId,ItemId>> = this.sector === 'shanghai' ? {
       sh_ruins:'sh_memory_shard', sh_garden:'sh_root_sample', sh_fault:'sh_signal_fragment',
       sh_metro:'sh_transit_key', sh_channel:'sh_witness_record',
@@ -2704,7 +2703,7 @@ export class ImmersionScene {
     const cards = this.locationOrder.map((id,index) => {
       const loc = LOCATIONS[id];
       const visited = this.state.visited.includes(id);
-      const unlocked = index <= furthest + 1;
+      const unlocked = visited || this.state.visited.some(visitedId => (LOCATIONS[visitedId]?.exits || []).some(exit => exit.to === id));
       const current = this.state.location === id;
       const itemId = itemForLocation[id];
       const prefix = this.sector === 'shanghai' ? 'sh_took_' : 'qp_took_';
@@ -2746,7 +2745,6 @@ export class ImmersionScene {
     overlay.className = 'campaign-route-overlay';
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
-    const quietDone = fromQuiet || (localStorage.getItem('limbo_scene_progress_done_3') === '1');
     const routeCopy = fromRyokan
       ? 'Сектор RK-01 закрыт. Следующая точка маршрута — городской кластер SH-CL8.'
       : fromShanghai
