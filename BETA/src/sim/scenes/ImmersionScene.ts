@@ -3412,6 +3412,32 @@ export class ImmersionScene {
   }
 
   private combatItemInfo(id: ItemId): { usable: boolean; reason: string } {
+    if (this.sector === 'shanghai') {
+      switch (id) {
+        case 'sh_memory_shard':
+          return this.state.sanity <= 90 && !this.state.flags.sh_combat_memory_shard_used
+            ? { usable: true, reason: '+10 рассудка. Одноразовая синхронизация фрагмента памяти; предмет сохраняется для архива.' }
+            : { usable: false, reason: 'Фрагмент уже синхронизирован или рассудок стабилен.' };
+        case 'sh_root_sample':
+          return (this.state.health <= 88 || this.state.sanity <= 84) && !this.state.flags.sh_combat_root_sample_used
+            ? { usable: true, reason: '+10 здоровья и +12 рассудка. Биометрическая стабилизация; предмет сохраняется.' }
+            : { usable: false, reason: 'Стабилизация пока не требуется или отпечаток уже применялся.' };
+        case 'sh_signal_fragment':
+          return !this.state.flags.sh_combat_signal_fragment_used
+            ? { usable: true, reason: 'Импульс на 8 урона и +22 инициативы. Фрагмент остаётся в инвентаре.' }
+            : { usable: false, reason: 'Импульс уже разряжен в этом прохождении.' };
+        case 'sh_transit_key':
+          return !this.state.flags.sh_combat_transit_key_used
+            ? { usable: true, reason: 'Сбивает ритм атаки, замедляет врага и даёт +28 инициативы. Ключ сохраняется.' }
+            : { usable: false, reason: 'Транспортный ключ уже использован для тактического сброса.' };
+        case 'sh_witness_record':
+          return !this.state.flags.sh_combat_witness_record_used
+            ? { usable: true, reason: 'Считывает поведение противника: +18 инициативы и ослабление следующего удара. Запись сохраняется.' }
+            : { usable: false, reason: 'Запись свидетеля уже расшифрована в бою.' };
+        default:
+          return { usable: false, reason: 'Архивный компонент не предназначен для применения в бою. Сохрани его для шлюза SH-CL8.' };
+      }
+    }
     const wounded = this.state.health < 100 || this.state.injuries.includes('bleed');
     switch (id) {
       case 'herbal_poultice':
@@ -3521,7 +3547,38 @@ export class ImmersionScene {
       if (!id) { this.updateCombatHud('Выбери предмет в инвентаре, затем нажми ПРЕДМЕТ.'); return; }
       const availability = this.combatItemInfo(id);
       if (!availability.usable) { this.updateCombatHud(availability.reason); return; }
-      if (id === 'herbal_poultice') {
+      if (this.sector === 'shanghai' && id.startsWith('sh_')) {
+        if (id === 'sh_memory_shard') {
+          this.state.sanity = Math.min(100, this.state.sanity + 10);
+          this.state.flags.sh_combat_memory_shard_used = true;
+          log = 'Фрагмент памяти выстраивает шум в последовательность. +10 рассудка. Осколок сохранён.';
+        } else if (id === 'sh_root_sample') {
+          this.state.health = Math.min(100, this.state.health + 10);
+          this.state.sanity = Math.min(100, this.state.sanity + 12);
+          this.state.flags.sh_combat_root_sample_used = true;
+          log = 'Корневой код стабилизирует нейро-мост. +10 HP · +12 рассудка. Отпечаток сохранён.';
+        } else if (id === 'sh_signal_fragment') {
+          this.monsterHp = Math.max(0, this.monsterHp - 8);
+          this.initiative = Math.min(100, this.initiative + 22);
+          this.state.flags.sh_combat_signal_fragment_used = true;
+          log = 'Сигнальный импульс прошивает контур существа. 8 урона · +22 инициативы. Фрагмент сохранён.';
+        } else if (id === 'sh_transit_key') {
+          this.enemyLegsSlowed = true;
+          this.initiative = Math.min(100, this.initiative + 28);
+          this.state.flags.sh_combat_transit_key_used = true;
+          log = 'Транспортный ключ меняет фазу атаки. Противник замедлен · +28 инициативы. Ключ сохранён.';
+        } else if (id === 'sh_witness_record') {
+          this.enemyArmsWeakened = true;
+          this.initiative = Math.min(100, this.initiative + 18);
+          this.state.flags.sh_combat_witness_record_used = true;
+          log = 'Запись раскрывает паттерн движения существа. Следующий удар ослаблен · +18 инициативы. Запись сохранена.';
+        } else {
+          this.updateCombatHud('Этот архивный компонент нельзя применить во время контакта.'); return;
+        }
+        this.state.flags['used_' + id] = true;
+        this.state.selected = null;
+        this.renderInv(); this.renderVitals(); this.renderCombatInventory();
+      } else if (id === 'herbal_poultice') {
         this.state.health = Math.min(100, this.state.health + 22);
         this.state.injuries = this.state.injuries.filter(x => x !== 'bleed');
         log = 'Ты затянул рану повязкой. +22 HP · кровотечение остановлено.';
@@ -3552,7 +3609,7 @@ export class ImmersionScene {
         this.updateCombatHud('Этот предмет нельзя безопасно использовать в бою. Попробуй другой.'); return;
       }
       this.state.flags['used_' + id] = true;
-      if (['herbal_poultice','medicinal_herbs','warding_charm','matchbox'].includes(id)) { const at=this.state.inventory.indexOf(id); if(at>=0)this.state.inventory.splice(at,1); }
+      if (this.sector === 'ryokan' && ['herbal_poultice','medicinal_herbs','warding_charm','matchbox'].includes(id)) { const at=this.state.inventory.indexOf(id); if(at>=0)this.state.inventory.splice(at,1); }
       this.state.selected = null;
       this.renderInv(); this.renderVitals(); this.renderCombatInventory();
     } else { this.makeNoise('Резкий хлопок отвлёк существо. Но шум услышали в соседних комнатах.'); this.monsterHp=Math.max(0,this.monsterHp-6); log='Резкий хлопок отвлёк существо. Но шум услышали в соседних комнатах.'; simAudio.impact(this.state.muted); }
@@ -3560,7 +3617,12 @@ export class ImmersionScene {
     this.combatTurn++; this.initiative=Math.max(0,this.initiative-22);
     if (this.state.injuries.includes('bleed')) { this.state.health=Math.max(0,this.state.health-2); log+=' Кровь продолжает уходить: -2 HP.'; }
     this.renderVitals(); this.renderCombatWounds();
-    const creatureWhispers: Record<string,string[]> = {
+    const creatureWhispers: Record<string,string[]> = this.sector === 'shanghai' ? {
+      spider: ['Сигнал Дзёрогумо не относится к SH-CL8.'],
+      light: ['«Я запомнил вспышку. Следующий импульс будет точнее».','«Твой свет уже стал частью карты».'],
+      sound: ['«Ты повторяешься. Я уже знаю, где будет следующий звук».','«Город передал мне твой голос».'],
+      dweller: ['«Разлом смещает тебя раньше, чем ты делаешь шаг».','«Маршрут всегда ведёт обратно к пустоте».'],
+    } : {
       spider: ['«Я не ловлю тебя. Я держу то, что падает».','«Под домом есть комната из имён».','«Не ищи выход там, где я смотрю».'],
       light: ['«Не гаси его. В темноте я вижу лучше».','«Третий удар был не колоколом».'],
       sound: ['«Твои шаги повторяются. Значит, нас уже двое».','«М. тоже пытался молчать».'],
