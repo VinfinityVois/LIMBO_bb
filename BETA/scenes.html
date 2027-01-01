@@ -323,6 +323,20 @@
   .confirm-panel p { font-size: 0.85rem; color: var(--text-dim); margin-bottom: 1.1rem; line-height: 1.55; }
   .confirm-panel .acts { display: flex; gap: 0.55rem; justify-content: flex-end; }
 
+/* Persistent campaign navigation between sector simulations. */
+.campaign-route{position:relative;display:grid;grid-template-columns:1fr 54px 1fr 54px 1fr;align-items:center;gap:8px;margin:0 0 1.15rem;padding:1rem 1.1rem;border:1px solid rgba(43,214,242,.2);border-radius:var(--radius);background:linear-gradient(115deg,rgba(5,17,27,.96),rgba(7,25,36,.78));overflow:hidden}
+.campaign-route::before{content:'МАРШРУТ ПОГРУЖЕНИЯ';position:absolute;top:7px;left:14px;color:rgba(127,190,204,.6);font:600 .52rem var(--font-mono);letter-spacing:.16em}
+.campaign-route-node{position:relative;display:flex;align-items:center;gap:.8rem;min-width:0;padding:1rem .75rem .65rem;border:1px solid rgba(106,151,164,.2);background:rgba(4,13,22,.72);color:var(--text);text-decoration:none;transition:border-color .25s,background .25s,transform .25s}
+.campaign-route-node:hover{transform:translateY(-2px);border-color:rgba(43,214,242,.6)}
+.route-node-index{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid rgba(43,214,242,.34);border-radius:50%;color:#70e8f4;font:700 .72rem var(--font-mono)}
+.route-node-copy{display:grid;gap:3px;min-width:0}.route-node-copy b{font:700 .72rem var(--font-mono);letter-spacing:.1em}.route-node-copy small{color:var(--text-muted);font: .55rem var(--font-mono);letter-spacing:.08em}.route-node-state{margin-left:auto;color:#7e9ca5;font:600 .48rem var(--font-mono);font-style:normal;white-space:nowrap}
+.campaign-route-link{height:2px;background:rgba(86,132,147,.25);position:relative}.campaign-route-link i{display:block;width:0;height:100%;background:#38d8ed;box-shadow:0 0 9px #38d8ed;transition:width .5s}
+.campaign-route-node.is-done{border-color:rgba(30,201,154,.5)}.campaign-route-node.is-done .route-node-index{background:#1ec99a;border-color:#1ec99a;color:#061510}.campaign-route-node.is-done .route-node-state{color:#56dcae}
+.campaign-route-node.is-open{border-color:rgba(43,214,242,.65);box-shadow:0 0 22px rgba(43,214,242,.1)}.campaign-route-node.is-open .route-node-state{color:#65e8f5}
+.campaign-route-node.is-locked{opacity:.42;filter:saturate(.45);cursor:not-allowed}.campaign-route-node.is-locked:hover{transform:none;border-color:rgba(106,151,164,.2)}
+.campaign-route-node.is-open .route-node-index{animation:route-pulse 2.4s ease-in-out infinite}
+@keyframes route-pulse{50%{box-shadow:0 0 0 6px rgba(43,214,242,.07),0 0 18px rgba(43,214,242,.35)}}
+@media(max-width:760px){.campaign-route{grid-template-columns:1fr;gap:5px;padding:1.6rem .65rem .65rem}.campaign-route-link{width:2px;height:20px;margin-left:25px}.campaign-route-link i{width:100%;height:0;transition:height .5s}.campaign-route-node{padding:.65rem}.route-node-state{font-size:.45rem}}
 /* Campaign route: three linked sectors, with a camera lock on the next node. */
 .scene-map{position:relative;isolation:isolate}
 .scene-map::after{content:'';position:absolute;z-index:4;left:2%;right:2%;top:43%;height:2px;pointer-events:none;background:linear-gradient(90deg,rgba(43,214,242,.12),rgba(43,214,242,.82) 48%,rgba(43,214,242,.12));box-shadow:0 0 12px rgba(43,214,242,.5);opacity:.7}
@@ -373,6 +387,19 @@
       </span>
     </div>
 
+    <nav class="campaign-route" aria-label="Маршрут кампании">
+      <a class="campaign-route-node" data-route="1" href="scene-ryokan.html">
+        <span class="route-node-index">01</span><span class="route-node-copy"><b>РЁКАН</b><small>RK-01 · ЯПОНИЯ</small></span><i class="route-node-state">ДОСТУПЕН</i>
+      </a>
+      <span class="campaign-route-link" aria-hidden="true"><i></i></span>
+      <a class="campaign-route-node" data-route="2" href="scene-shanghai.html" aria-disabled="true">
+        <span class="route-node-index">02</span><span class="route-node-copy"><b>ШАНХАЙ</b><small>SH-CL8 · КИТАЙ</small></span><i class="route-node-state">ЗАБЛОКИРОВАН</i>
+      </a>
+      <span class="campaign-route-link" aria-hidden="true"><i></i></span>
+      <a class="campaign-route-node" data-route="3" href="scene-quiet.html" aria-disabled="true">
+        <span class="route-node-index">03</span><span class="route-node-copy"><b>ТИХОЕ МЕСТО</b><small>QP-BRK · АРХИВ</small></span><i class="route-node-state">ЗАБЛОКИРОВАН</i>
+      </a>
+    </nav>
     <div class="scene-map" id="sceneMap">
       <!-- 01 -->
       <article class="scene-card active-node" id="node1" data-href="scene-ryokan.html" tabindex="0">
@@ -568,6 +595,23 @@
       if ($('meta3')) $('meta3').textContent = 'Озеро · санаторий · ДОСТУПНА';
     }
 
+    // Sync the dedicated campaign route with the same completion flags as the scene cards.
+    const routeDone = [d1,d2,d3], routeOpen = [true,d1,d1&&d2];
+    document.querySelectorAll('.campaign-route-node').forEach((node, index) => {
+      const done = routeDone[index], open = routeOpen[index];
+      node.classList.toggle('is-done', done);
+      node.classList.toggle('is-open', open && !done);
+      node.classList.toggle('is-locked', !open);
+      node.setAttribute('aria-disabled', open ? 'false' : 'true');
+      const state = node.querySelector('.route-node-state');
+      if (state) state.textContent = done ? 'ПРОЙДЕН' : open ? 'ДОСТУПЕН' : 'ЗАБЛОКИРОВАН';
+    });
+    document.querySelectorAll('.campaign-route-link').forEach((link,index) => {
+      const fill = link.querySelector('i');
+      if (fill) fill.style.width = routeDone[index] ? '100%' : '0';
+      if (fill) fill.style.height = routeDone[index] ? '100%' : '0';
+    });
+
     // Keep the camera focus on the next available campaign node.
     const focus = !d1 ? n1 : !d2 ? n2 : !d3 ? n3 : n3;
     [n1, n2, n3].forEach(node => node.classList.remove('route-focus'));
@@ -579,6 +623,13 @@
     if ($('teleWatch')) $('teleWatch').textContent = tele.watch[idx];
     if ($('teleStatus')) $('teleStatus').textContent = tele.status[idx];
   }
+
+  document.querySelectorAll('.campaign-route-node').forEach(node => {
+    node.addEventListener('click', event => {
+      const id = Number(node.getAttribute('data-route'));
+      if (id > 1 && !isDone(id - 1)) { event.preventDefault(); }
+    });
+  });
 
   // hover telemetry
   document.querySelectorAll('.scene-card').forEach((card, i) => {
