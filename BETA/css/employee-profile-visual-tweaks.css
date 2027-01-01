@@ -1,0 +1,84 @@
+/* Visual tweaks: chronology taller, chart wider, lore panel polished — 2027-01-01 */
+
+/* Give score panel more horizontal weight */
+.overview-grid{
+  grid-template-columns: minmax(0, 1.75fr) minmax(260px, 0.7fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+/* Chart area a bit taller / more present */
+.score-panel #scoreChart{
+  min-height: 200px;
+  height: 210px;
+}
+
+/* Chronology list taller */
+.run-timeline{
+  max-height: 420px;
+  min-height: 280px;
+  margin-top: 12px;
+}
+
+/* Lore panel polish */
+.lore-panel{
+  gap: 0.35rem;
+}
+
+.lore-meter{
+  width: 200px;
+  margin: 0.6rem auto 0.85rem;
+}
+
+.lore-meter > div b{
+  font-size: 2rem;
+  text-shadow: 0 0 14px rgba(0, 212, 232, 0.35);
+}
+
+.lore-breakdown span{
+  padding: 0.55rem 0.15rem;
+  font-size: 9px;
+  border-bottom-color: rgba(0, 212, 232, 0.1);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.lore-breakdown span:hover{
+  background: rgba(0, 212, 232, 0.04);
+  border-bottom-color: rgba(0, 212, 232, 0.22);
+}
+
+.lore-breakdown b{
+  font-size: 1rem;
+  color: #e8f6f8;
+}
+
+/* Key discoveries cards */
+.overview-lore-cards{
+  gap: 0.45rem;
+}
+
+.overview-lore-card{
+  padding: 0.55rem 0.35rem;
+  border-radius: 4px;
+  border-color: rgba(0, 212, 232, 0.18);
+}
+
+.overview-lore-card:hover{
+  border-color: rgba(0, 212, 232, 0.55);
+  box-shadow: 0 0 16px rgba(0, 212, 232, 0.12);
+}
+
+/* Item / archive modal: keep art inside frame */
+.modal-art img,
+.spider-main-art img{
+  object-fit: contain;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* Bestiary / creature modal closer to full viewport */
+.archive-dialog.creature-dialog,
+.archive-modal.open .archive-dialog:has(.spider-detail){
+  width: min(96vw, 1200px);
+  max-height: min(94vh, 920px);
+}
