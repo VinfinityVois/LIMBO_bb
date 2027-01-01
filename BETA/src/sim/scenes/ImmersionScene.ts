@@ -2861,11 +2861,13 @@ export class ImmersionScene {
     archive: CampaignArchive,
     grade: string,
     gradeTier: number,
+    score: number,
     charmDrops: string[],
     subject: string,
   ) {
-    const passTier = Math.max(1, Math.min(3, Number(archive.passTier) || 1));
-    const cardTier = Math.max(1, Math.min(6, Number(archive.bestCardTier) || gradeTier || 1));
+    // Every sector report awards from this run only; other sectors never raise its grade or pass.
+    const passTier = score >= 84 ? 3 : score >= 62 ? 2 : 1;
+    const cardTier = Math.max(1, Math.min(6, gradeTier || 1));
     const rewards = document.createElement('section');
     rewards.className = 'sector-rewards report-rewards';
     const pass = document.createElement('article');
@@ -2995,7 +2997,7 @@ export class ImmersionScene {
       rating.className = 'sector-rating';
       rating.innerHTML = '<span>ОЦЕНКА ПРОХОЖДЕНИЯ</span><strong>' + grade + '</strong><b>' + score + ' / 100</b><small>Пять локаций · предметы · подсказки · состояние оператора</small>';
       body.appendChild(rating);
-      this.appendCampaignRewards(body, archive, grade, gradeTier, charmDrops, 'ОПЕРАТОР D-63');
+      this.appendCampaignRewards(body, archive, grade, gradeTier, score, charmDrops, 'ОПЕРАТОР D-63');
 
       const summary = document.createElement('section');
       summary.className = 'campaign-totals';
@@ -3210,7 +3212,7 @@ export class ImmersionScene {
       rating.className = 'sector-rating';
       rating.innerHTML = '<span>ОЦЕНКА ПРОХОЖДЕНИЯ</span><strong>' + grade + '</strong><b>' + score + ' / 100</b><small>Семь локаций · артефакты · подсказки · состояние оператора</small>';
       body.appendChild(rating);
-      this.appendCampaignRewards(body, archive, grade, gradeTier, charmDrops, 'ОПЕРАТОР D-63');
+      this.appendCampaignRewards(body, archive, grade, gradeTier, score, charmDrops, 'ОПЕРАТОР D-63');
       const summary = document.createElement('section');
       summary.className = 'campaign-totals';
       summary.innerHTML =
@@ -3398,7 +3400,7 @@ export class ImmersionScene {
       rating.innerHTML = '<span>ОЦЕНКА ПРОХОЖДЕНИЯ</span><strong>' + grade + '</strong><b>' + score + ' / 100</b><small>Находки · применение · подсказки · сюжетные следы</small>';
       body.appendChild(rating);
 
-      this.appendCampaignRewards(body, archive, grade, gradeTier, charmDrops, 'СУБЪЕКТ 01');
+      this.appendCampaignRewards(body, archive, grade, gradeTier, score, charmDrops, 'СУБЪЕКТ 01');
 
 
       const cumulative = document.createElement('section');
