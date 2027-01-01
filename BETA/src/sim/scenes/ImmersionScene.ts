@@ -2478,9 +2478,9 @@ export class ImmersionScene {
       const next = document.createElement('button');
       next.type = 'button';
       next.className = 'inspection-action primary ending-good';
-      next.textContent = 'ПРОДОЛЖИТЬ · К КАРТЕ КАМПАНИИ';
-      next.setAttribute('aria-label', 'Вернуться к карте кампании и выбрать следующий сектор');
-      next.addEventListener('click', () => { window.location.href = '/scenes.html?from=RK-01&focus=SH-CL8'; });
+      next.textContent = 'ПРОДОЛЖИТЬ · ОТКРЫТЬ КАРТУ СЕКТОРОВ';
+      next.setAttribute('aria-label', 'Открыть карту секторов в новом окне');
+      next.addEventListener('click', () => { window.open('/campaign-map.html?from=RK-01&focus=SH-CL8', '_blank', 'noopener,noreferrer'); });
       actions.appendChild(next);
       const replay = document.createElement('button');
       replay.type = 'button';
