@@ -2748,6 +2748,10 @@ export class ImmersionScene {
     const overlay = document.createElement('section');
     overlay.id = 'campaignRouteOverlay';
     overlay.className = 'campaign-route-overlay';
+    // The report modal itself is rendered at z-index 22000; the campaign map
+    // must sit above it or the Continue button appears to do nothing.
+    overlay.style.setProperty('z-index', '26000', 'important');
+    overlay.style.setProperty('pointer-events', 'auto', 'important');
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
     overlay.setAttribute('aria-labelledby','campaignRouteTitle');
@@ -2809,8 +2813,9 @@ export class ImmersionScene {
     overlay.querySelectorAll<HTMLButtonElement>('[data-sector]').forEach(button => button.addEventListener('click', () => {
       const sector = sectors.find(item => item.id === button.dataset.sector);
       if (!sector || button.disabled) return;
-      const replay = done[sector.index] ? '&replay=1' : '';
-      window.location.assign(sector.href + replay);
+      const destination = new URL(sector.href, window.location.href);
+      if (done[sector.index]) destination.searchParams.set('replay', '1');
+      window.location.assign(destination.toString());
     }));
     (overlay.querySelector('.campaign-route-close') as HTMLButtonElement | null)?.focus();
   }
