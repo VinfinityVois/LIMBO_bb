@@ -82,3 +82,28 @@
   width: min(96vw, 1200px);
   max-height: min(94vh, 920px);
 }
+
+
+/* Stable item and bestiary detail windows */
+.employee-page .archive-dialog{box-sizing:border-box;overflow-x:hidden;overscroll-behavior:contain}
+.employee-page .archive-dialog.creature-dialog{width:min(1120px,calc(100vw - 112px));max-height:min(92dvh,940px)}
+.employee-page .archive-dialog.creature-dialog .generic-detail{grid-template-columns:minmax(300px,1.05fr) minmax(280px,.95fr);gap:clamp(18px,2.4vw,34px);align-items:center}
+.employee-page .archive-dialog.creature-dialog .modal-art{height:clamp(340px,58vh,600px);min-height:0;overflow:hidden}
+.employee-page .archive-dialog.creature-dialog .modal-art img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;padding:clamp(8px,1.2vw,18px)}
+.employee-page .archive-dialog.item-dialog .generic-detail{grid-template-columns:minmax(210px,.78fr) minmax(0,1.22fr);align-items:center}
+.employee-page .archive-dialog.item-dialog .modal-art{height:clamp(240px,42vh,390px);min-height:0;overflow:hidden}
+.employee-page .archive-dialog.item-dialog .modal-art img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;padding:clamp(10px,1.5vw,22px)}
+.employee-page .archive-dialog .generic-detail>div:last-child{min-width:0;overflow-wrap:anywhere}
+.employee-page .archive-dialog .generic-detail h2{overflow-wrap:anywhere;line-height:1.15}
+.employee-page .archive-dialog .generic-detail p{overflow-wrap:anywhere}
+@media(max-width:760px){
+.employee-page .archive-dialog.creature-dialog,.employee-page .archive-dialog.item-dialog{width:calc(100vw - 78px);max-height:calc(100dvh - 20px)}
+.employee-page .archive-dialog.creature-dialog .generic-detail,.employee-page .archive-dialog.item-dialog .generic-detail{grid-template-columns:minmax(0,1fr);gap:14px}
+.employee-page .archive-dialog.creature-dialog .modal-art{height:clamp(220px,42vh,360px)}
+.employee-page .archive-dialog.item-dialog .modal-art{height:clamp(190px,34vh,280px)}
+}
+@media(max-width:480px){
+.employee-page .archive-dialog.creature-dialog,.employee-page .archive-dialog.item-dialog{width:calc(100vw - 62px);max-height:calc(100dvh - 12px)}
+.employee-page .archive-dialog.creature-dialog .modal-art{height:clamp(190px,36vh,280px)}
+.employee-page .archive-dialog.item-dialog .modal-art{height:clamp(170px,30vh,230px)}
+}
