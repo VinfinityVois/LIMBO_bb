@@ -13,7 +13,7 @@ export interface LocationDef {
 }
 
 /** Stock frames under /public/sim/img/ryokan/ */
-export const LOCATIONS: Record<LocationId, LocationDef> = {
+export const LOCATIONS: Record<Extract<LocationId, 'gate'|'garden'|'engawa'|'genkan'|'hall'|'storage'>, LocationDef> = {
   gate: {
     id: 'gate',
     title: 'ВОРОТА',
