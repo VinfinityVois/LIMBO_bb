@@ -4693,9 +4693,10 @@ export class ImmersionScene {
   }
 
   private onInv(id: ItemId) {
+    // Inventory selection is a quiet UI action, not an in-world noise event.
+    // Raising noise here used to arm the encounter system on every click and
+    // could immediately interrupt item selection with a threat/combat sequence.
     simAudio.click(this.state.muted);
-    this.makeNoise('Ты пошевелил предметы в инвентаре.');
-    const caption = document.getElementById('soundCaption'); if (caption) caption.textContent = 'Шорох… (рядом)';
     if (this.state.selected && this.state.selected !== id) {
       const recipe = RECIPES.find(
         (r) =>
