@@ -129,7 +129,7 @@ const itemData=[
 {id:'qp_medical_record',image:'letter.png',sector:'QP-BRK',name:'История последней ночи',desc:'Карта пациента описывает ночь, которая повторялась шесть раз.',property:'Архивный предмет сектора «Тихое место».'},
 {id:'qp_crypt_rubbing',image:'mirror_shard.png',sector:'QP-BRK',name:'Отпечаток склепа',desc:'Рисунок изнутри саркофага совпадает с надгробным глифом.',property:'Архивный предмет сектора «Тихое место».'},
 {id:'qp_midnight_key',image:'key.png',sector:'QP-BRK',name:'Ключ полуночи',desc:'Глиф надгробия и механизм башни сложились в ключ.',property:'Архивный предмет сектора «Тихое место».'},
-{id:'qp_memory_vial',image:'bottle.png',sector:'QP-BRK',name:'Сосуд памяти',desc:'Бирка пациента и озёрная вода удерживают один и тот же момент.',property:'Архивный предмет сектора «Тихое место».}
+{id:'qp_memory_vial',image:'bottle.png',sector:'QP-BRK',name:'Сосуд памяти',desc:'Бирка пациента и озёрная вода удерживают один и тот же момент.',property:'Архивный предмет сектора «Тихое место».',}
 ];
 const itemKeyMap={};
 const items=itemData.map(x=>({...x,image:'assets/game/items/'+x.image,sub:'ОБЪЕКТ / '+(x.sector||'RK-01'),open:collected(x.id)||flags['found_'+x.id],studied:!!(flags['studied_'+x.id]||historicalStudied.has(x.id)),condition:'Обнаружить предмет в симуляции'}));
