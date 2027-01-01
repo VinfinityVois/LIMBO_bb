@@ -3008,8 +3008,7 @@ export class ImmersionScene {
         '<div><small>ПОДСКАЗОК</small><strong>' + clues.length + ' / ' + Object.keys(clueLabels).length + '</strong></div>' +
         '<div><small>ЗДОРОВЬЕ</small><strong>' + this.state.health + '</strong></div>' +
         '<div><small>РАССУДОК</small><strong>' + this.state.sanity + '</strong></div>' +
-        '<div><small>СЕКТОРОВ В АРХИВЕ</small><strong>' + archive.completedSectors.length + ' / 3</strong></div>' +
-        '<div><small>СРЕДНЯЯ ОЦЕНКА</small><strong>' + archive.averageScore + '</strong></div>';
+        '<div><small>КОНЦОВКА СЕКТОРА</small><strong>' + (this.state.ending === 'clear' ? 'КАНАЛ ОЧИЩЕН' : this.state.ending === 'bind' ? 'СВЯЗЬ ЗАКРЕПЛЕНА' : 'ПЕРЕХОД ПРЕРВАН') + '</strong></div>';
       body.appendChild(summary);
 
       const gallery = document.createElement('div');
@@ -3222,8 +3221,7 @@ export class ImmersionScene {
         '<div><small>ПОДСКАЗОК</small><strong>' + clues.length + ' / ' + Object.keys(clueLabels).length + '</strong></div>' +
         '<div><small>ЗДОРОВЬЕ</small><strong>' + this.state.health + '</strong></div>' +
         '<div><small>РАССУДОК</small><strong>' + this.state.sanity + '</strong></div>' +
-        '<div><small>СЕКТОРОВ В АРХИВЕ</small><strong>' + archive.completedSectors.length + ' / 3</strong></div>' +
-        '<div><small>СРЕДНЯЯ ОЦЕНКА</small><strong>' + archive.averageScore + '</strong></div>';
+        '<div><small>КОНЦОВКА СЕКТОРА</small><strong>' + (this.state.ending === 'clear' ? 'КАНАЛ ОЧИЩЕН' : this.state.ending === 'bind' ? 'СВЯЗЬ ЗАКРЕПЛЕНА' : 'ПЕРЕХОД ПРЕРВАН') + '</strong></div>';
       body.appendChild(summary);
       const gallery = document.createElement('div');
       gallery.className = 'ending-item-gallery';
@@ -3402,17 +3400,6 @@ export class ImmersionScene {
 
       this.appendCampaignRewards(body, archive, grade, gradeTier, score, charmDrops, 'СУБЪЕКТ 01');
 
-
-      const cumulative = document.createElement('section');
-      cumulative.className = 'campaign-totals';
-      cumulative.innerHTML =
-        '<div><small>ПРОЙДЕНО СЕКТОРОВ</small><strong>' + archive.scoreCount + '</strong></div>' +
-        '<div><small>СРЕДНИЙ БАЛЛ</small><strong>' + archive.averageScore + '</strong></div>' +
-        '<div><small>ПРЕДМЕТОВ НАЙДЕНО</small><strong>' + archive.totalCollected + '</strong></div>' +
-        '<div><small>ПРЕДМЕТОВ ПРИМЕНЕНО</small><strong>' + archive.totalUsed + '</strong></div>' +
-        '<div><small>ПОДСКАЗОК</small><strong>' + archive.totalClues + '</strong></div>' +
-        '<div><small>СЮЖЕТНЫХ СЛЕДОВ</small><strong>' + archive.totalSecrets + '</strong></div>';
-      body.appendChild(cumulative);
 
       const details = document.createElement('ul');
       details.className = 'ending-requirements report-details';
