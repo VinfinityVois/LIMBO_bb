@@ -3011,6 +3011,17 @@ export class ImmersionScene {
         '<div><small>КОНЦОВКА СЕКТОРА</small><strong>' + (this.state.ending === 'clear' ? 'КАНАЛ ОЧИЩЕН' : this.state.ending === 'bind' ? 'СВЯЗЬ ЗАКРЕПЛЕНА' : 'ПЕРЕХОД ПРЕРВАН') + '</strong></div>';
       body.appendChild(summary);
 
+      const campaignTotals = document.createElement('section');
+      campaignTotals.className = 'campaign-totals campaign-global-totals';
+      campaignTotals.innerHTML =
+        '<div><small>ПРОЙДЕНО СЕКТОРОВ</small><strong>' + archive.scoreCount + '</strong></div>' +
+        '<div><small>СРЕДНИЙ БАЛЛ КАМПАНИИ</small><strong>' + archive.averageScore + '</strong></div>' +
+        '<div><small>ПРЕДМЕТОВ НАЙДЕНО</small><strong>' + archive.totalCollected + '</strong></div>' +
+        '<div><small>ПРЕДМЕТОВ ПРИМЕНЕНО</small><strong>' + archive.totalUsed + '</strong></div>' +
+        '<div><small>ПОДСКАЗОК</small><strong>' + archive.totalClues + '</strong></div>' +
+        '<div><small>СЮЖЕТНЫХ СЛЕДОВ</small><strong>' + archive.totalSecrets + '</strong></div>';
+      body.appendChild(campaignTotals);
+
       const gallery = document.createElement('div');
       gallery.className = 'ending-item-gallery';
       sectorItems.forEach(id => {
@@ -3223,6 +3234,17 @@ export class ImmersionScene {
         '<div><small>РАССУДОК</small><strong>' + this.state.sanity + '</strong></div>' +
         '<div><small>КОНЦОВКА СЕКТОРА</small><strong>' + (this.state.ending === 'clear' ? 'КАНАЛ ОЧИЩЕН' : this.state.ending === 'bind' ? 'СВЯЗЬ ЗАКРЕПЛЕНА' : 'ПЕРЕХОД ПРЕРВАН') + '</strong></div>';
       body.appendChild(summary);
+      const campaignTotals = document.createElement('section');
+      campaignTotals.className = 'campaign-totals campaign-global-totals';
+      campaignTotals.innerHTML =
+        '<div><small>ПРОЙДЕНО СЕКТОРОВ</small><strong>' + archive.scoreCount + '</strong></div>' +
+        '<div><small>СРЕДНИЙ БАЛЛ КАМПАНИИ</small><strong>' + archive.averageScore + '</strong></div>' +
+        '<div><small>ПРЕДМЕТОВ НАЙДЕНО</small><strong>' + archive.totalCollected + '</strong></div>' +
+        '<div><small>ПРЕДМЕТОВ ПРИМЕНЕНО</small><strong>' + archive.totalUsed + '</strong></div>' +
+        '<div><small>ПОДСКАЗОК</small><strong>' + archive.totalClues + '</strong></div>' +
+        '<div><small>СЮЖЕТНЫХ СЛЕДОВ</small><strong>' + archive.totalSecrets + '</strong></div>';
+      body.appendChild(campaignTotals);
+
       const gallery = document.createElement('div');
       gallery.className = 'ending-item-gallery';
       sectorItems.forEach(id => {
@@ -3400,6 +3422,16 @@ export class ImmersionScene {
 
       this.appendCampaignRewards(body, archive, grade, gradeTier, score, charmDrops, 'СУБЪЕКТ 01');
 
+      const campaignTotals = document.createElement('section');
+      campaignTotals.className = 'campaign-totals campaign-global-totals';
+      campaignTotals.innerHTML =
+        '<div><small>ПРОЙДЕНО СЕКТОРОВ</small><strong>' + archive.scoreCount + '</strong></div>' +
+        '<div><small>СРЕДНИЙ БАЛЛ КАМПАНИИ</small><strong>' + archive.averageScore + '</strong></div>' +
+        '<div><small>ПРЕДМЕТОВ НАЙДЕНО</small><strong>' + archive.totalCollected + '</strong></div>' +
+        '<div><small>ПРЕДМЕТОВ ПРИМЕНЕНО</small><strong>' + archive.totalUsed + '</strong></div>' +
+        '<div><small>ПОДСКАЗОК</small><strong>' + archive.totalClues + '</strong></div>' +
+        '<div><small>СЮЖЕТНЫХ СЛЕДОВ</small><strong>' + archive.totalSecrets + '</strong></div>';
+      body.appendChild(campaignTotals);
 
       const details = document.createElement('ul');
       details.className = 'ending-requirements report-details';
