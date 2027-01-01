@@ -1731,7 +1731,7 @@ export class ImmersionScene {
       window.setTimeout(() => simAudio.steps(this.state.muted), 230);
       window.setTimeout(() => simAudio.steps(this.state.muted), 470);
       window.setTimeout(() => simAudio.whoosh(this.state.muted), 590);
-      this.makeNoise(this.sector === 'shanghai' ? 'Шаги эхом разнеслись по городскому сектору.' : 'Шаги эхом разнеслись по локации.');
+      this.makeNoise(this.sector === 'shanghai' ? 'Шаги эхом разнеслись по городскому сектору.' : this.sector === 'quiet' ? 'Шаги эхом разнеслись по пустому корпусу.' : 'Шаги эхом разнеслись по локации.');
       this.state.location = to;
       this.roomEnteredAt = Date.now();
       this.noiseStartedAt = Date.now(); this.noiseDuration = 11000; this.noisePeak = 58;
