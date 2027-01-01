@@ -19,7 +19,7 @@
   menu.setAttribute('aria-label','Навигация LIMBO');
   const caption = document.createElement('div');
   caption.className = 'menu-caption';
-  caption.textContent = 'П.Р.И.Н.Ц. // НАВИГАЦИЯ';
+  caption.textContent = 'P.R.I.N.C. // НАВИГАЦИЯ';
   menu.appendChild(caption);
   links.forEach(([href,label]) => {
     const a = document.createElement('a');

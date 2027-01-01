@@ -13,7 +13,7 @@
 <body class="employee-page">
 <div class="noise"></div><div class="scanlines"></div><div class="vignette"></div>
 <header class="sc-topbar">
-  <div class="sc-brand"><span class="live"></span><b>П.Р.И.Н.Ц.</b><span class="chip">ЛИМБО // ПРОФИЛЬ СОТРУДНИКА</span></div>
+  <div class="sc-brand"><span class="live"></span><b>P.R.I.N.C.</b><span class="chip">ЛИМБО // ПРОФИЛЬ СОТРУДНИКА</span></div>
   <div class="sc-meta"><span>СИСТЕМА: <b>ONLINE</b></span><span>ОПЕРАТОР: <b>A-00</b></span></div>
   <nav class="sc-nav" aria-label="Основная навигация"><a href="scenes.html">● АРХИВ СЦЕН</a><a href="terminal.html">КАМЕРЫ РЕКУРСИИ</a><a href="dossier.html">ДОСЬЕ СУБЪЕКТОВ</a><a href="employee.html" class="active" aria-current="page">ПРОФИЛЬ СОТРУДНИКА</a><a href="polygon.html">ПОЛИГОН</a><span class="sec">SEC:LVL_5</span><span id="sys-clock">--:--:--</span></nav>
 </header>
@@ -37,7 +37,7 @@
    <button class="side-link" data-section="items"><span class="archive-nav-icon"><img src="assets/game/items/achivment/predmety.png" alt=""></span> ПРЕДМЕТЫ <i>06</i></button>
    <button class="side-link" data-section="lore"><span class="archive-nav-icon"><img src="assets/game/items/achivment/lor.png" alt=""></span> ЗАПИСИ И ЛОР <i>07</i></button>
   </div>
-  <div class="sidebar-foot"><span>IMMUTABLE PERSONNEL RECORD</span><b>П.Р.И.Н.Ц. / LIMBO</b></div>
+  <div class="sidebar-foot"><span>IMMUTABLE PERSONNEL RECORD</span><b>P.R.I.N.C. / LIMBO</b></div>
  </aside>
  <button class="sidebar-tab" id="sidebarTab" aria-label="Открыть профиль сотрудника"><span>›</span><small>A-00</small></button>
  <main class="employee-main">
@@ -62,7 +62,7 @@
   <section class="collection-section" id="section-monsters" hidden><div class="section-heading"><div><small>// ENTITY DATABASE</small><h2>БЕСТИАРИЙ</h2><p>Зафиксированные формы, поведенческие особенности и стадии контакта.</p></div><span class="section-count" id="monsterCount">0 / 4</span></div><div class="creature-grid" id="creatureGrid"></div></section>
   <section class="collection-section" id="section-items" hidden><div class="section-heading"><div><small>// OBJECT STORAGE</small><h2>ПРЕДМЕТЫ</h2><p>Реестр находок, инструментов и объектов, обнаруженных в ходе симуляций.</p></div><span class="section-count" id="itemCount">0 / 0</span></div><div class="collection-grid item-grid" id="itemGrid"></div></section>
   <section class="collection-section" id="section-lore" hidden><div class="section-heading"><div><small>// MEMORY FRAGMENTS</small><h2>ЗАПИСИ И ЛОР</h2><p>Подсказки, сюжетные следы и сведения, которые удалось восстановить.</p></div><span class="section-count" id="loreCount">0</span></div><div class="collection-grid" id="loreGrid"></div></section>
-  <footer class="employee-footer"><span>П.Р.И.Н.Ц. // LIMBO · PERSONNEL DATABASE</span><span>RECORD A-00 · IMMUTABLE · <a href="scene-ryokan.html">ВЕРНУТЬСЯ К СЕКТОРУ →</a></span></footer>
+  <footer class="employee-footer"><span>P.R.I.N.C. // LIMBO · PERSONNEL DATABASE</span><span>RECORD A-00 · IMMUTABLE · <a href="scene-ryokan.html">ВЕРНУТЬСЯ К СЕКТОРУ →</a></span></footer>
  </main>
 </div>
 <div class="archive-modal" id="archiveModal" aria-hidden="true"><div class="archive-backdrop" data-close></div><section class="archive-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="archive-close" data-close aria-label="Закрыть">×</button><div class="modal-eyebrow" id="modalEyebrow">ARCHIVE ENTRY / A-00</div><div class="modal-body" id="modalBody"></div></section></div>
@@ -183,7 +183,7 @@ function renderModalEntry(x,kind,list,index,direction=0){
  }
  if(direction)requestAnimationFrame(()=>requestAnimationFrame(()=>bodyEl.classList.remove('is-changing','slide-next','slide-prev')));
 }
-function openModal(x,kind,list,index){modal.classList.add('open');modal.setAttribute('aria-hidden','false');renderModalEntry(x,kind,list,index);}
+function openModal(x,kind,list,index){modal.dataset.kind=kind;modal.classList.add('open');modal.setAttribute('aria-hidden','false');renderModalEntry(x,kind,list,index);}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeModal));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(!modal.classList.contains('open'))return;if(e.key==='ArrowRight')modal.querySelector('.entry-next:not(:disabled)')?.click();if(e.key==='ArrowLeft')modal.querySelector('.entry-prev:not(:disabled)')?.click();});
 document.addEventListener('click',e=>{const h=e.target.closest('[data-overview-kind]');if(h){const kind=h.dataset.overviewKind,id=h.dataset.overviewId;if(kind==='creature'){const list=creatures.map(x=>({...x,image:'assets/game/creatures/'+x.image,sub:x.kind})),index=list.findIndex(x=>x.id===id);if(index>=0)openModal(list[index],kind,list,index);}else if(kind==='item'){const index=items.findIndex(x=>x.id===id);if(index>=0)openModal(items[index],kind,items,index);}return;}const b=e.target.closest('.archive-tile');if(!b)return;const lists={medal:chapters,grade:grades.map(([g,image],i)=>({name:'ОЦЕНКА '+g,sub:'SECTOR GRADE',desc:'Оценка за результат прохождения сектора '+g+'.',image,open:gradeOpen(i),condition:['0–39 баллов','40–51 балл','52–67 баллов','68–81 балл','82–91 балл','92–97 баллов','98–100 баллов'][i],outcome:'Награда открывается после завершения сектора с результатом в соответствующем диапазоне. Оценка S — высший результат.'})),sim:simPasses,charm:charms,creature:creatures.map(x=>({...x,image:'assets/game/creatures/'+x.image,sub:x.kind})),item:items,lore};const kind=b.dataset.kind,index=Number(b.dataset.index),list=lists[kind],x=list?.[index];if(x)openModal(x,kind,list,index);});

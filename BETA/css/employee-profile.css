@@ -1131,3 +1131,31 @@ body.employee-page {display:block}
   .employee-page .creature-grid,
   .employee-page .item-grid {grid-template-columns:minmax(0,1fr)}
 }
+
+/* overview: wide chart, tall timeline, richer lore panel */
+@media (min-width:1101px){
+  .overview-grid{grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr)!important;align-items:stretch}
+  .score-panel{display:flex!important;flex-direction:column;height:clamp(640px,calc(100dvh - 300px),920px)!important}
+  .score-panel>:last-child{flex:1 1 0;min-height:0;max-height:none!important;overflow-y:auto}
+}
+#scoreChart{display:block;width:100%!important;height:auto!important;max-height:none!important;aspect-ratio:640/190;flex:none;border:1px solid #00d8ef1f;background:#020a1066}
+.lore-meter{display:grid!important;place-items:center;width:210px;height:210px;margin:18px auto!important;border-radius:50%;border:1px solid #00d8ef26;box-shadow:inset 0 0 40px #00d8ef14,0 0 0 12px #00d8ef08}
+.lore-meter>*{grid-area:1/1}
+.lore-meter svg{width:180px!important;height:180px!important;transform:rotate(-90deg)}
+.lore-meter .meter-bg,.lore-meter .meter-value{fill:none;stroke-width:9}
+.lore-meter .meter-bg{stroke:#00d8ef1a}
+.lore-meter .meter-value{stroke:#00d8ef;stroke-linecap:round;filter:drop-shadow(0 0 6px #00d8ef)}
+.lore-meter>div{position:static!important;transform:none!important;text-align:center}
+.lore-breakdown{display:grid!important;gap:8px}
+.lore-breakdown>span{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid #00d8ef24;background:linear-gradient(90deg,#00d8ef12,transparent)}
+
+/* archive modal: image left, data right, art never leaves its frame */
+.archive-modal .archive-dialog{width:min(1100px,94vw)!important;max-width:none!important;max-height:92dvh!important;overflow:auto;border:1px solid #00d8ef66;box-shadow:0 0 50px #00d8ef26;background:#0d1020}
+.archive-modal .modal-body{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 24px;align-content:start}
+.archive-modal .modal-body>*{grid-column:2;min-width:0}
+.archive-modal .modal-body>.modal-art,.archive-modal .modal-body>.modal-symbol{grid-column:1;grid-row:1/span 20;position:relative;display:grid;place-items:center;width:100%;height:min(70dvh,640px);margin:0;overflow:hidden;border:1px solid #00d8ef33;background:radial-gradient(circle,#00d8ef30,transparent 65%)}
+.archive-modal .modal-art img{position:absolute;inset:20px;width:calc(100% - 40px)!important;height:calc(100% - 40px)!important;max-width:none;max-height:none;object-fit:contain!important;transform:none!important}
+.archive-modal[data-kind="creature"] .archive-dialog{width:96vw!important;height:94dvh!important;max-height:94dvh!important}
+.archive-modal[data-kind="creature"] .modal-body{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.archive-modal[data-kind="creature"] .modal-art{height:calc(94dvh - 110px)!important}
+@media (max-width:800px){.archive-modal .modal-body{display:block!important}.archive-modal .modal-art{height:45dvh!important}}
