@@ -2533,6 +2533,39 @@ export class ImmersionScene {
     )));
     const grade = score >= 95 ? 'S' : score >= 88 ? 'A' : score >= 76 ? 'B' : score >= 62 ? 'C' : score >= 48 ? 'D' : score >= 34 ? 'E' : 'F';
     const gradeArt = ({F:'F.png',E:'Е.png',D:'D.png',C:'С.png',B:'В.png',A:'А.png',S:'S.png'} as Record<string,string>)[grade];
+    const gradeTier = ({F:1,E:2,D:3,C:4,B:5,A:6,S:7} as Record<string,number>)[grade];
+    const existingArchive = loadCampaignArchive();
+    const previousRun = this.state.campaignRunId
+      ? existingArchive.runs.find(run => run.runId === this.state.campaignRunId) || null
+      : null;
+    const archive = previousRun ? existingArchive : recordCampaignSector('SH-CL8', {
+      score, grade, gradeTier, collected: collected.length, used: used.length,
+      clues: clues.length, secrets: ['sh_channel_clean','sh_channel_bound','sh_channel_damaged'].filter(flag => !!this.state.flags[flag]).length,
+      ending: this.state.ending, completedAt: new Date().toISOString(),
+      health: this.state.health, sanity: this.state.sanity, visited: this.state.visited.length,
+      items: collected, studiedItems: sectorItems.filter(id => !!this.state.flags['studied_' + id]),
+      clueNames: clues.map(key => clueLabels[key]), secretNames: ['Очищенный канал','Закреплённая связь','Повреждённый переход']
+        .filter((_,index) => !!this.state.flags[['sh_channel_clean','sh_channel_bound','sh_channel_damaged'][index]]),
+      encounters: ['light','sound','dweller'].filter(kind => !!this.state.flags['encounter_' + kind]),
+      charms: [],
+    });
+    if (!previousRun) {
+      this.state.flags.campaign_recorded = true;
+      this.state.campaignRunId = archive.runs[archive.runs.length - 1]?.runId || null;
+      localStorage.setItem('limbo_campaign_current_run', this.state.campaignRunId || '');
+      this.persistState();
+    }
+    try {
+      localStorage.setItem('limbo_character_card_SHCL8', JSON.stringify({
+        sector:'SH-CL8',subject:'ОПЕРАТОР D-63',ending:this.state.ending,grade,score,
+        health:this.state.health,sanity:this.state.sanity,visited:this.state.visited.length,createdAt:new Date().toISOString()
+      }));
+      localStorage.setItem('limbo_next_sector_pass', JSON.stringify({
+        image:'b' + archive.passTier + '.png',tier:archive.passTier,averageScore:archive.averageScore,
+        completedSectors:archive.completedSectors,totalCollected:archive.totalCollected,totalUsed:archive.totalUsed,
+        totalClues:archive.totalClues,totalSecrets:archive.totalSecrets
+      }));
+    } catch { /* the sector report remains available if a browser blocks archive storage */ }
     if (title) title.textContent = 'ЦЕФЕЙ · ИТОГИ СЕКТОРА SH-CL8';
     if (visual) visual.innerHTML = '<div class="report-grade-emblem"><img src="/assets/game/items/' + gradeArt + '" alt="Оценка ' + grade + '"><span>ОЦЕНКА · ' + grade + '</span></div>';
     if (body) {
@@ -2555,7 +2588,9 @@ export class ImmersionScene {
         '<div><small>ПРЕДМЕТОВ ПРИМЕНЕНО</small><strong>' + used.length + '</strong></div>' +
         '<div><small>ПОДСКАЗОК</small><strong>' + clues.length + ' / ' + Object.keys(clueLabels).length + '</strong></div>' +
         '<div><small>ЗДОРОВЬЕ</small><strong>' + this.state.health + '</strong></div>' +
-        '<div><small>РАССУДОК</small><strong>' + this.state.sanity + '</strong></div>';
+        '<div><small>РАССУДОК</small><strong>' + this.state.sanity + '</strong></div>' +
+        '<div><small>СЕКТОРОВ В АРХИВЕ</small><strong>' + archive.completedSectors.length + ' / 3</strong></div>' +
+        '<div><small>СРЕДНЯЯ ОЦЕНКА</small><strong>' + archive.averageScore + '</strong></div>';
       body.appendChild(summary);
 
       const gallery = document.createElement('div');
