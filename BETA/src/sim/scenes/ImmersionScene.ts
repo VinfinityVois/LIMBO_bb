@@ -776,6 +776,7 @@ export class ImmersionScene {
     document.body.classList.toggle('audio-muted', this.state.muted);
     muteButton?.addEventListener('click', () => {
       setMuted(this.state, !this.state.muted);
+      this.persistState();
       const b = document.getElementById('btnMute');
       if (b) b.textContent = this.state.muted ? 'SFX OFF' : 'SFX ON';
       document.body.classList.toggle('audio-muted', this.state.muted);
