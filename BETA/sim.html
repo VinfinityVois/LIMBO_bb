@@ -170,6 +170,13 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 @media (max-width:900px){.sense-feed{display:none}}
 
 /* Campaign route is an in-site overlay, keeping the player in the LIMBO shell. */
+.shanghai-complete-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.shanghai-complete-actions button{min-height:44px;padding:0 18px;font:600 9px 'JetBrains Mono',monospace;letter-spacing:.1em;cursor:pointer}
+#shanghaiReturn{border:1px solid #42d9eb;background:linear-gradient(110deg,#20b8cc,#49dfeb);color:#03141a}
+#shanghaiReplay{border:1px solid rgba(120,174,187,.36);background:rgba(5,20,30,.8);color:#a8c4cc}
+.shanghai-complete-actions button:hover{filter:brightness(1.15);transform:translateY(-1px)}
+@media(max-width:560px){.shanghai-complete-actions{flex-direction:column}.shanghai-complete-actions button{width:100%}}
+
 .campaign-route-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:clamp(12px,3vw,34px);opacity:0;pointer-events:none;transition:opacity .24s ease}
 .campaign-route-overlay.visible{opacity:1;pointer-events:auto}
 .campaign-route-backdrop{position:absolute;inset:0;background:rgba(1,6,11,.88);backdrop-filter:blur(14px)}
