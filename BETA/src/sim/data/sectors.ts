@@ -1,4 +1,5 @@
 import type { LocationId, ItemId } from '../state/GameState';
+import type { ItemDef } from './ryokan/items';
 import { LOCATIONS as RYOKAN_LOCATIONS, LOCATION_ORDER as RYOKAN_ORDER } from './ryokan/locations';
 import { HOTSPOTS as RYOKAN_HOTSPOTS } from './ryokan/hotspots';
 import { ITEMS as RYOKAN_ITEMS, RECIPES as RYOKAN_RECIPES } from './ryokan/items';
@@ -11,7 +12,7 @@ export const LOCATION_ORDER_BY_SECTOR: Record<'ryokan'|'shanghai', LocationId[]>
   ryokan: RYOKAN_ORDER,
   shanghai: SHANGHAI_ORDER,
 };
-export const ITEMS = { ...RYOKAN_ITEMS, ...SHANGHAI_ITEMS } as Record<ItemId, (typeof RYOKAN_ITEMS)[keyof typeof RYOKAN_ITEMS] | (typeof SHANGHAI_ITEMS)[keyof typeof SHANGHAI_ITEMS]>;
+export const ITEMS: Record<ItemId, ItemDef> = { ...RYOKAN_ITEMS, ...SHANGHAI_ITEMS } as Record<ItemId, ItemDef>;
 export const RECIPES = [...RYOKAN_RECIPES, ...SHANGHAI_RECIPES];
 export const HOTSPOTS = [...RYOKAN_HOTSPOTS, ...SHANGHAI_HOTSPOTS];
 
