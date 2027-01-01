@@ -334,7 +334,7 @@ export class ImmersionScene {
             <button type="button" data-brief-action="echo"><kbd>Q</kbd><span><strong>ЭХО</strong><small>Послать звук в помещение</small></span></button>
             <button type="button" data-brief-action="use"><kbd>R</kbd><span><strong>ПРИМЕНИТЬ</strong><small>Предмет из инвентаря</small></span></button>
             <button type="button" data-brief-action="inspect"><kbd>F</kbd><span><strong>ИЗУЧИТЬ</strong><small>Осмотреть находку</small></span></button>
-            <button type="button" data-brief-action="lantern"><kbd>L</kbd><span><strong>${this.lightActive ? 'ПОГАСИТЬ СВЕТ' : 'ФОНАРЬ'}</strong><small>${hasLantern ? 'Переключить источник света' : 'Действие после нахождения фонаря'}</small></span></button>
+            <button type="button" data-brief-action="${this.sector === 'shanghai' ? 'map' : 'lantern'}"><kbd>${this.sector === 'shanghai' ? 'M' : 'L'}</kbd><span><strong>${this.sector === 'shanghai' ? 'КАРТА КЛАСТЕРА' : (this.lightActive ? 'ПОГАСИТЬ СВЕТ' : 'ФОНАРЬ')}</strong><small>${this.sector === 'shanghai' ? 'Показать маршрут пяти локаций' : (hasLantern ? 'Переключить источник света' : 'Действие после нахождения фонаря')}</small></span></button>
           </div>
           <div class="sector-briefing-hotkeys"><span><kbd>E</kbd> ОТВЕТ НА СИГНАЛ</span><span><kbd>Q</kbd> ЭХО / ШУМ</span><span><kbd>R</kbd> ПРИМЕНИТЬ</span><span><kbd>F</kbd> ИЗУЧИТЬ</span><span><kbd>X</kbd> ВЫБРОСИТЬ</span><span><kbd>1–9</kbd> СЛОТ</span><span><kbd>ESC</kbd> ЗАКРЫТЬ / ОТСТУПИТЬ</span><span><kbd>БОЙ</kbd> 1–4 ДЕЙСТВИЯ</span></div>
           <div class="sector-briefing-footer"><span>СИМУЛЯЦИЯ ПРИОСТАНОВЛЕНА</span><button type="button" data-brief-continue>ПРОДОЛЖИТЬ ПОГРУЖЕНИЕ <i>→</i></button></div>
@@ -364,6 +364,10 @@ export class ImmersionScene {
           } else if (action === 'lantern') {
             if (hasLantern) { this.state.selected = 'ember_lantern'; this.persistState(); this.useSelectedItem(); }
             else this.notify('Фонарь ещё не найден. Это действие станет доступно после находки.', 'info');
+          } else if (action === 'map') {
+            this.renderMinimap();
+            document.getElementById('miniMap')?.classList.toggle('expanded');
+            this.notify('КАРТА SH-CL8 · пять локаций связаны единым маршрутом.', 'info');
           }
           resolve();
         }, 260);
@@ -394,7 +398,7 @@ export class ImmersionScene {
           <div class="sim-tutorial-grid">
             <article><b>01 / ИССЛЕДОВАНИЕ</b><strong>Точки на локации</strong><span>Нажимай на отмеченные места, осматривай окружение. Записки можно прочитать, сохранить в личном деле и забрать.</span></article>
             <article><b>02 / ИНВЕНТАРЬ</b><strong>Предметы и сочетания</strong><span>Выбери предмет в инвентаре, затем примени его к объекту. Некоторые вещи можно изучить, использовать или выбросить.</span></article>
-            <article><b>03 / ОПАСНОСТЬ</b><strong>Свет, звук и время</strong><span>Шум привлекает Кидзё, свет — Юрэй, а долгое пребывание в комнате может привлечь Рокудзё.</span></article>
+            <article><b>03 / ОПАСНОСТЬ</b><strong>Свет, звук и время</strong><span>${this.sector === 'shanghai' ? 'Шум привлекает Слушателя, световые всплески выдают координаты, а пребывание в нестабильной зоне усиливает давление Обитателя.' : 'Шум привлекает Кидзё, свет — Юрэй, а долгое пребывание в комнате может привлечь Рокудзё.'}</span></article>
             <article><b>04 / ЛИЧНОЕ ДЕЛО</b><strong>Мысли и записи</strong><span>Открывай журнал в панели инвентаря. Там сохраняются прочитанные записки, наблюдения и изученные свойства.</span></article>
           </div>
           <div class="sim-tutorial-keys">
@@ -932,6 +936,7 @@ export class ImmersionScene {
 
   // Spider arc: an uncanny apparition -> stalking shadow -> active hunter -> full encounter.
   private tickSpiderPresence(): boolean {
+    if (this.sector !== 'ryokan') return false;
     if (document.getElementById('spiderDialogue')) return true;
     if (this.state.flags.spider_defeated || this.state.flags.spider_released || this.state.defeated ||
         document.body.classList.contains('combat-active') || this.threatActive) return false;
@@ -1106,8 +1111,12 @@ export class ImmersionScene {
     const panel=document.getElementById('threatOverlay');
     const title=document.getElementById('threatTitle');
     const copy=document.getElementById('threatText');
-    if(title) title.textContent=kind==='light'?'ЮРЭЙ ИДЁТ НА СВЕТ':kind==='sound'?'КИДЗЁ СЛЫШИТ ТЕБЯ':'РОКУДЗЁ ВЫХОДИТ ИЗ ТЕНИ';
-    if(copy) copy.textContent=kind==='light'?'Юрэй в погребальном саване тянется к свету. Погаси источник и не двигайся.':kind==='sound'?'Кидзё уловила твой голос. Замри или попробуй отвлечь демоницу.':'Рокудзё слишком долго наблюдала из соседней комнаты. Теперь она рядом.';
+    if (title) title.textContent = this.sector === 'shanghai'
+      ? (kind === 'light' ? 'СВЕТОВОЙ ФАНТОМ ОБНАРУЖЕН' : kind === 'sound' ? 'СЛУШАТЕЛЬ УЛОВИЛ СИГНАЛ' : 'ОБИТАТЕЛЬ РАЗЛОМА ПРИБЛИЖАЕТСЯ')
+      : (kind === 'light' ? 'ЮРЭЙ ИДЁТ НА СВЕТ' : kind === 'sound' ? 'КИДЗЁ СЛЫШИТ ТЕБЯ' : 'РОКУДЗЁ ВЫХОДИТ ИЗ ТЕНИ');
+    if (copy) copy.textContent = this.sector === 'shanghai'
+      ? (kind === 'light' ? 'Световой фантом движется на источник сигнала. Погаси всплеск и смени позицию.' : kind === 'sound' ? 'Слушатель уловил твой шум. Замри или попробуй отвлечь его импульсом.' : 'Обитатель слишком долго фиксировал твои перемещения. Теперь он рядом.')
+      : (kind === 'light' ? 'Юрэй в погребальном саване тянется к свету. Погаси источник и не двигайся.' : kind === 'sound' ? 'Кидзё уловила твой голос. Замри или попробуй отвлечь демоницу.' : 'Рокудзё слишком долго наблюдала из соседней комнаты. Теперь она рядом.');
     panel?.classList.add('open'); panel?.setAttribute('aria-hidden','false');
     this.startThreatApproach();
   }
@@ -3332,13 +3341,13 @@ export class ImmersionScene {
     const el = document.createElement('div');
     el.id = 'sceneCreature';
     el.className = 'scene-creature scene-creature-' + this.threatKind;
-    const creatureLine = this.threatKind === 'light'
-      ? '«Не гаси свет. Я почти вспомнил твоё лицо».'
-      : this.threatKind === 'sound'
-        ? '«Тише. Я слышу, как ты думаешь».'
-        : '«Под полом осталось место. Для ещё одного».';
+    const creatureLine = this.sector === 'shanghai'
+      ? (this.threatKind === 'light' ? '«Координаты отмечены. Свет оставил тебя здесь».' : this.threatKind === 'sound' ? '«Тише. Я уже собрал твой голос в пакет».' : '«Разлом не закончен. Здесь есть место ещё для одного».')
+      : (this.threatKind === 'light' ? '«Не гаси свет. Я почти вспомнил твоё лицо».' : this.threatKind === 'sound' ? '«Тише. Я слышу, как ты думаешь».' : '«Под полом осталось место. Для ещё одного».');
     el.innerHTML = `<img class="creature-sprite" src="/assets/game/creatures/${this.threatKind === 'light' ? 'blind' : this.threatKind === 'sound' ? 'listener' : 'lodger'}.png" alt=""><span class="creature-dialogue">${creatureLine}</span>`;
-    el.setAttribute('aria-label', this.threatKind === 'light' ? 'Юрэй / онрё' : this.threatKind === 'sound' ? 'Кидзё' : 'Рокудзё');
+    el.setAttribute('aria-label', this.sector === 'shanghai'
+      ? (this.threatKind === 'light' ? 'Световой фантом' : this.threatKind === 'sound' ? 'Слушатель кластера' : 'Обитатель разлома')
+      : (this.threatKind === 'light' ? 'Юрэй / онрё' : this.threatKind === 'sound' ? 'Кидзё' : 'Рокудзё'));
     this.stage.appendChild(el);
     requestAnimationFrame(() => el.classList.add('visible'));
   }
@@ -3357,7 +3366,9 @@ export class ImmersionScene {
     this.dodgeReady = false; this.guarding = false; this.initiative = 100; this.enemyArmsWeakened = false; this.enemyLegsSlowed = false;
     this.monsterMaxHp = this.spiderInCombat ? 62 : this.threatKind === 'light' ? 42 : this.threatKind === 'sound' ? 34 : 54;
     this.monsterHp = this.monsterMaxHp;
-    this.monsterName = this.spiderInCombat ? 'ДЗЁРОГУМО · ЁКАЙ' : this.threatKind === 'light' ? 'ЮРЭЙ · ОНРЁ' : this.threatKind === 'sound' ? 'КИДЗЁ' : 'РОКУДЗЁ-НО МИЯСУДОКОРО';
+    this.monsterName = this.spiderInCombat ? 'ДЗЁРОГУМО · ЁКАЙ' : this.sector === 'shanghai'
+      ? (this.threatKind === 'light' ? 'СВЕТОВОЙ ФАНТОМ' : this.threatKind === 'sound' ? 'СЛУШАТЕЛЬ КЛАСТЕРА' : 'ОБИТАТЕЛЬ РАЗЛОМА')
+      : (this.threatKind === 'light' ? 'ЮРЭЙ · ОНРЁ' : this.threatKind === 'sound' ? 'КИДЗЁ' : 'РОКУДЗЁ-НО МИЯСУДОКОРО');
     this.combatTurn = 0; this.combatTarget = 'torso';
     this.state.flags['encounter_' + this.threatKind] = true;
     this.state.flags['encounter_' + this.threatKind + '_yokai'] = true;
@@ -3379,7 +3390,12 @@ export class ImmersionScene {
     document.body.classList.add('combat-active');
     this.renderCombatWounds();
     this.renderCombatInventory();
-    const creatureVoice: Record<string,string> = {
+    const creatureVoice: Record<string,string> = this.sector === 'shanghai' ? {
+      spider: 'Сигнал Дзёрогумо не относится к SH-CL8.',
+      light: 'Фантом шепчет: «Вспышка осталась в журнале. Я знаю, где ты».',
+      sound: 'Слушатель отвечает твоим голосом: «Каждый шум — это ещё один адрес».',
+      dweller: 'Обитатель разлома шепчет: «Город помнит все маршруты, даже те, которых больше нет».',
+    } : {
       spider: 'Дзёрогумо шепчет: «Ты всё-таки пришёл. Я оставила тебе место между нитями».',
       light: 'Юрэй шепчет из-под повязки: «Свет… ты принёс мне глаза. Отдай их обратно».',
       sound: 'Кидзё отвечает твоим голосом: «Не зови. Я уже запомнила, как ты звучишь».',
@@ -3583,6 +3599,11 @@ export class ImmersionScene {
 
   private enemyAttackDescription() {
     if (this.spiderInCombat) return 'Дзёрогумо поднимает руки. Между пальцами натягиваются нити.';
+    if (this.sector === 'shanghai') {
+      if (this.threatKind === 'light') return 'Фантом сжимает остаточный свет в направленный импульс.';
+      if (this.threatKind === 'sound') return 'Слушатель собирает звуковую волну перед ударом.';
+      return 'Обитатель разлома тянется из смещённого слоя города.';
+    }
     if (this.threatKind==='light') return 'Юрэй собирается выплыть из тумана.';
     if (this.threatKind==='sound') return 'Кидзё накапливает звуковую волну.';
     return 'Рокудзё тянется к тебе из складок кимоно.';
