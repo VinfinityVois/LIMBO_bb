@@ -2939,8 +2939,168 @@ export class ImmersionScene {
     document.body.classList.add('inspection-open','sector-finished');
   }
 
+  private showQuietRunReport() {
+    this.ensureInterfaceWindows();
+    const modal = document.getElementById('simModal');
+    const title = document.getElementById('modalTitle');
+    const body = document.getElementById('modalBody');
+    const visual = document.getElementById('modalVisual');
+    const actions = document.getElementById('modalActions');
+    const note = document.getElementById('modalNote');
+    if (modal && modal.parentElement !== document.body) document.body.appendChild(modal);
+    const sectorItems: ItemId[] = [
+      'qp_water_sample','qp_tomb_glyph','qp_patient_tag','qp_clock_gear','qp_lantern_vial',
+      'qp_medical_record','qp_crypt_rubbing','qp_midnight_key','qp_memory_vial',
+    ];
+    const foundPrimary = sectorItems.slice(0,7).filter(id =>
+      !!this.state.flags['collected_' + id] || !!this.state.flags['crafted_' + id] ||
+      this.state.inventory.includes(id) || this.state.droppedItems.some(item => item.id === id)
+    );
+    const collected = sectorItems.filter(id =>
+      !!this.state.flags['collected_' + id] || !!this.state.flags['crafted_' + id] ||
+      this.state.inventory.includes(id) || this.state.droppedItems.some(item => item.id === id)
+    );
+    const used = sectorItems.filter(id => !!this.state.flags['used_' + id]);
+    const clueLabels: Record<string,string> = {
+      qp_clue_lake_marker:'Силуэт без отражения',
+      qp_clue_grave_note:'Могила, открывающаяся в несуществующий час',
+      qp_clue_patient_file:'История пациента 00:00',
+      qp_clue_tower_inscription:'Башня удерживает повторяющийся момент',
+      qp_clue_village_well:'Ответ в безмолвном посёлке',
+      qp_clue_hall_mirror:'Отражение пустой палаты',
+      qp_clue_echo_answered:'Ответ эха QP-BRK',
+    };
+    const clues = Object.keys(clueLabels).filter(key => !!this.state.flags[key]);
+    const score = Math.max(0,Math.min(100,Math.round(
+      45 * foundPrimary.length / 7 +
+      15 * used.length / 2 +
+      15 * clues.length / Object.keys(clueLabels).length +
+      10 * this.state.visited.length / this.locationOrder.length +
+      10 * this.state.health / 100 +
+      5 * (this.state.ending === 'clear' ? 1 : this.state.ending === 'bind' ? .7 : .4)
+    )));
+    const grade = score >= 95?'S':score>=88?'A':score>=76?'B':score>=62?'C':score>=48?'D':score>=34?'E':'F';
+    const gradeArt = ({F:'F.png',E:'Е.png',D:'D.png',C:'С.png',B:'В.png',A:'А.png',S:'S.png'} as Record<string,string>)[grade];
+    const gradeTier = ({F:1,E:2,D:3,C:4,B:5,A:6,S:7} as Record<string,number>)[grade];
+    const existingArchive = loadCampaignArchive();
+    const previousRun = this.state.campaignRunId
+      ? existingArchive.runs.find(run => run.runId === this.state.campaignRunId) || null
+      : null;
+    const archive = previousRun ? existingArchive : recordCampaignSector('QP-BRK', {
+      score,grade,gradeTier,collected:collected.length,used:used.length,clues:clues.length,
+      secrets:['qp_loop_stopped','qp_moment_bound','qp_archive_damaged'].filter(flag=>!!this.state.flags[flag]).length,
+      ending:this.state.ending,completedAt:new Date().toISOString(),health:this.state.health,sanity:this.state.sanity,
+      visited:this.state.visited.length,items:collected,studiedItems:sectorItems.filter(id=>!!this.state.flags['studied_'+id]),
+      clueNames:clues.map(key=>clueLabels[key]),
+      secretNames:['Повторение остановлено','Момент закреплён','Архив повреждён']
+        .filter((_,index)=>!!this.state.flags[['qp_loop_stopped','qp_moment_bound','qp_archive_damaged'][index]]),
+      encounters:['light','sound','dweller'].filter(kind=>!!this.state.flags['encounter_'+kind]),
+      charms:[],
+    });
+    if (!previousRun) {
+      this.state.flags.campaign_recorded = true;
+      this.state.campaignRunId = archive.runs[archive.runs.length-1]?.runId || null;
+      localStorage.setItem('limbo_campaign_current_run',this.state.campaignRunId || '');
+      this.persistState();
+    }
+    try {
+      localStorage.setItem('limbo_character_card_QPBRK',JSON.stringify({
+        sector:'QP-BRK',subject:'ОПЕРАТОР D-63',ending:this.state.ending,grade,score,
+        health:this.state.health,sanity:this.state.sanity,visited:this.state.visited.length,createdAt:new Date().toISOString()
+      }));
+      localStorage.setItem('limbo_next_sector_pass',JSON.stringify({
+        image:'b'+archive.passTier+'.png',tier:archive.passTier,averageScore:archive.averageScore,
+        completedSectors:archive.completedSectors,totalCollected:archive.totalCollected,totalUsed:archive.totalUsed,
+        totalClues:archive.totalClues,totalSecrets:archive.totalSecrets
+      }));
+    } catch { /* report remains available even when campaign archive storage is unavailable */ }
+    if (title) title.textContent = 'ЦЕФЕЙ · ИТОГИ СЕКТОРА QP-BRK';
+    if (visual) visual.innerHTML = '<div class="report-grade-emblem"><img src="/assets/game/items/' + gradeArt + '" alt="Оценка ' + grade + '"><span>ОЦЕНКА · ' + grade + '</span></div>';
+    if (body) {
+      body.innerHTML = '';
+      const intro = document.createElement('p');
+      intro.className = 'inspection-description';
+      intro.textContent = 'Эксперимент QP-BRK завершён. Цефей зафиксировал исследованные места, найденные артефакты, подсказки, контакты и состояние оператора.';
+      body.appendChild(intro);
+      const rating = document.createElement('section');
+      rating.className = 'sector-rating';
+      rating.innerHTML = '<span>ОЦЕНКА ПРОХОЖДЕНИЯ</span><strong>' + grade + '</strong><b>' + score + ' / 100</b><small>Семь локаций · артефакты · подсказки · состояние оператора</small>';
+      body.appendChild(rating);
+      const summary = document.createElement('section');
+      summary.className = 'campaign-totals';
+      summary.innerHTML =
+        '<div><small>ЛОКАЦИЙ ПОСЕЩЕНО</small><strong>' + this.state.visited.length + ' / 7</strong></div>' +
+        '<div><small>АРТЕФАКТОВ НАЙДЕНО</small><strong>' + foundPrimary.length + ' / 7</strong></div>' +
+        '<div><small>ПАКЕТОВ СОБРАНО</small><strong>' + (collected.includes('qp_midnight_key')?1:0) + ' / 2</strong></div>' +
+        '<div><small>ПОДСКАЗОК</small><strong>' + clues.length + ' / ' + Object.keys(clueLabels).length + '</strong></div>' +
+        '<div><small>ЗДОРОВЬЕ</small><strong>' + this.state.health + '</strong></div>' +
+        '<div><small>РАССУДОК</small><strong>' + this.state.sanity + '</strong></div>' +
+        '<div><small>СЕКТОРОВ В АРХИВЕ</small><strong>' + archive.completedSectors.length + ' / 3</strong></div>' +
+        '<div><small>СРЕДНЯЯ ОЦЕНКА</small><strong>' + archive.averageScore + '</strong></div>';
+      body.appendChild(summary);
+      const gallery = document.createElement('div');
+      gallery.className = 'ending-item-gallery';
+      sectorItems.forEach(id => {
+        const exists = collected.includes(id);
+        const card = document.createElement('div');
+        card.className = 'ending-item-card ' + (exists?'found':'missing');
+        const img = document.createElement('img');img.src=this.itemAsset(id);img.alt='';
+        const name = document.createElement('strong');name.textContent=ITEMS[id].name;
+        const status=document.createElement('small');status.textContent=used.includes(id)?'ИСПОЛЬЗОВАНО':exists?'НАЙДЕНО':'НЕ НАЙДЕНО';
+        card.append(img,name,status);gallery.appendChild(card);
+      });
+      body.appendChild(gallery);
+      const lore=document.createElement('ul');lore.className='ending-requirements report-details';
+      const clueLine=document.createElement('li');
+      clueLine.textContent='ПОДСКАЗКИ: '+(clues.length?clues.map(key=>clueLabels[key]).join(' · '):'не обнаружены')+' ('+clues.length+'/'+Object.keys(clueLabels).length+')';
+      lore.appendChild(clueLine);
+      const encounterNames=['light','sound','dweller'].filter(kind=>!!this.state.flags['encounter_'+kind])
+        .map(kind=>({light:'Тень башни',sound:'Плакальщик',dweller:'Стригой'} as Record<string,string>)[kind]);
+      const encounter=document.createElement('li');encounter.textContent='КОНТАКТЫ: '+(encounterNames.join(' · ')||'не зафиксированы');lore.appendChild(encounter);
+      const injuries=document.createElement('li');injuries.textContent='ПОВРЕЖДЕНИЯ: '+(this.state.injuries.length?this.state.injuries.join(', '):'не зафиксированы');lore.appendChild(injuries);
+      body.appendChild(lore);
+      const heading=document.createElement('h3');heading.className='ending-memory-heading';heading.textContent='ЗАПОМНЕННЫЕ МЫСЛИ И НАБЛЮДЕНИЯ';body.appendChild(heading);
+      const memories=document.createElement('ul');memories.className='ending-requirements ending-memory-list';
+      (this.state.memories||[]).forEach(value=>{const li=document.createElement('li');li.textContent=value;memories.appendChild(li);});
+      if(!memories.children.length){const li=document.createElement('li');li.textContent='В памяти не осталось отдельных записей.';memories.appendChild(li);}
+      body.appendChild(memories);
+      const outcome=document.createElement('p');outcome.className='ending-outcome-copy';
+      outcome.textContent=this.state.ending==='clear'
+        ? 'Итог: повторение остановлено. Вода больше не удерживает полночь.'
+        : this.state.ending==='bind'
+          ? 'Итог: момент закреплён. Архив продолжает шептать изнутри.'
+          : 'Итог: архив закрыт с повреждениями. Часть воспоминаний потеряна.';
+      body.appendChild(outcome);
+    }
+    if (actions) {
+      actions.innerHTML='';
+      const next=document.createElement('button');next.type='button';next.className='inspection-action primary ending-good';
+      next.textContent='ПРОДОЛЖИТЬ · ИТОГИ КАМПАНИИ';
+      next.addEventListener('click',()=>this.showCampaignRoute());actions.appendChild(next);
+      const replay=document.createElement('button');replay.type='button';replay.className='inspection-action quiet report-replay';
+      replay.textContent='ПЕРЕИГРАТЬ СЕКТОР';replay.addEventListener('click',()=>this.showSystemConfirm('reset'));actions.appendChild(replay);
+      const exit=document.createElement('button');exit.type='button';exit.className='inspection-action quiet';
+      exit.textContent='ВЫЙТИ ИЗ СИМУЛЯЦИИ';exit.addEventListener('click',()=>this.showSystemConfirm('exit'));actions.appendChild(exit);
+    }
+    if (note) note.textContent='Сохранение QP-BRK отделено от Рёкана и Шанхая. Повторное прохождение обновит только этот сектор.';
+    if (modal) {
+      modal.hidden=false;modal.setAttribute('aria-hidden','false');modal.classList.add('report-mode','open');
+      modal.style.setProperty('box-sizing','border-box','important');modal.style.setProperty('display','flex','important');
+      modal.style.setProperty('visibility','visible','important');modal.style.setProperty('opacity','1','important');
+      modal.style.setProperty('pointer-events','auto','important');modal.style.setProperty('position','fixed','important');
+      modal.style.setProperty('inset','0','important');modal.style.setProperty('z-index','22000','important');
+      modal.style.setProperty('align-items','center','important');modal.style.setProperty('justify-content','center','important');
+      const panel=modal.querySelector<HTMLElement>('.sim-modal-panel');
+      if(panel){panel.style.setProperty('box-sizing','border-box','important');panel.style.setProperty('position','relative','important');panel.style.setProperty('display','flex','important');panel.style.setProperty('flex','0 1 1040px','important');panel.style.setProperty('margin','auto','important');panel.style.setProperty('min-width','0','important');panel.style.setProperty('flex-direction','column','important');panel.style.setProperty('width','min(1040px,96vw)','important');panel.style.setProperty('max-width','1040px','important');panel.style.setProperty('max-height','94vh','important');panel.style.setProperty('overflow','hidden','important');}
+      const row=modal.querySelector<HTMLElement>('.smp-body-row');
+      if(row){row.style.setProperty('display','flex','important');row.style.setProperty('flex-direction','column','important');row.style.setProperty('flex','1 1 auto','important');row.style.setProperty('min-height','0','important');row.style.setProperty('overflow','auto','important');}
+    }
+    document.body.classList.add('inspection-open','sector-finished');
+  }
+
   private showRunReport() {
     if (this.sector === 'shanghai') { this.showShanghaiRunReport(); return; }
+    if (this.sector === 'quiet') { this.showQuietRunReport(); return; }
     // The report must never depend on an inspection modal that another UI flow may have damaged.
     this.ensureInterfaceWindows();
     const reportRoot = document.getElementById('simModal');
