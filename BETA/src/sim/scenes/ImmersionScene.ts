@@ -2701,37 +2701,48 @@ export class ImmersionScene {
 
   private showCampaignRoute() {
     if (document.getElementById('campaignRouteOverlay')) return;
+    const fromRyokan = this.sector === 'ryokan';
     const fromShanghai = this.sector === 'shanghai';
+    const fromQuiet = this.sector === 'quiet';
     const overlay = document.createElement('section');
     overlay.id = 'campaignRouteOverlay';
     overlay.className = 'campaign-route-overlay';
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
-    const quietAvailable = fromShanghai;
+    const quietDone = fromQuiet || (localStorage.getItem('limbo_scene_progress_done_3') === '1');
+    const routeCopy = fromRyokan
+      ? 'Сектор RK-01 закрыт. Следующая точка маршрута — городской кластер SH-CL8.'
+      : fromShanghai
+        ? 'Сектор SH-CL8 закрыт. Следующая точка кампании — QP-BRK.'
+        : 'Все три сектора тома 1 пройдены. Цефей сохранил общий архив кампании.';
+    const nextLabel = fromRyokan ? 'ПОГРУЗИТЬСЯ В ШАНХАЙ' : fromShanghai ? 'ПОГРУЗИТЬСЯ В ТИХОЕ МЕСТО' : 'ТОМ 1 ЗАВЕРШЁН';
+    const progressCopy = fromQuiet ? 'КАМПАНИЯ ЗАВЕРШЕНА · 3 / 3' : fromShanghai ? 'ПРОГРЕСС КАМПАНИИ · 2 / 3' : 'ПРОГРЕСС КАМПАНИИ · 1 / 3';
     overlay.innerHTML = `
       <div class="campaign-route-backdrop" data-route-close></div>
       <div class="campaign-route-window">
         <button type="button" class="campaign-route-close" data-route-close aria-label="Закрыть карту">×</button>
         <div class="campaign-route-kicker">ЦЕФЕЙ · НАВИГАЦИОННЫЙ ПРОТОКОЛ · ТОМ 01</div>
         <h2>МАРШРУТ ПОГРУЖЕНИЯ</h2>
-        <p>${fromShanghai ? 'Сектор SH-CL8 закрыт. Следующая точка кампании — QP-BRK.' : 'Сектор RK-01 закрыт. Следующая точка маршрута — городской кластер SH-CL8.'}</p>
+        <p>${routeCopy}</p>
         <div class="campaign-route-cards">
           <article class="campaign-route-card complete"><span>01 · RK-01</span><b>РЁКАН</b><small>ПРОЙДЕН · АРХИВ СОХРАНЁН</small></article>
           <div class="campaign-route-connector"></div>
-          <article class="campaign-route-card ${fromShanghai ? 'complete' : 'available'}"><span>02 · SH-CL8</span><b>ШАНХАЙ</b><small>${fromShanghai ? 'ПРОЙДЕН · 5 ЛОКАЦИЙ' : 'ДОСТУПЕН · 5 ЛОКАЦИЙ'}</small></article>
-          <div class="campaign-route-connector ${fromShanghai ? '' : 'locked'}"></div>
-          <article class="campaign-route-card ${quietAvailable ? 'available' : 'locked'}"><span>03 · QP-BRK</span><b>ТИХОЕ МЕСТО</b><small>${quietAvailable ? 'ДОСТУПЕН' : 'ЗАБЛОКИРОВАН'}</small></article>
+          <article class="campaign-route-card ${fromRyokan ? 'available' : 'complete'}"><span>02 · SH-CL8</span><b>ШАНХАЙ</b><small>${fromRyokan ? 'ДОСТУПЕН · 5 ЛОКАЦИЙ' : 'ПРОЙДЕН · 5 ЛОКАЦИЙ'}</small></article>
+          <div class="campaign-route-connector ${fromRyokan ? 'locked' : ''}"></div>
+          <article class="campaign-route-card ${fromQuiet ? 'complete' : fromShanghai ? 'available' : 'locked'}"><span>03 · QP-BRK</span><b>ТИХОЕ МЕСТО</b><small>${fromQuiet ? 'ПРОЙДЕН · 7 ЛОКАЦИЙ' : fromShanghai ? 'ДОСТУПЕН · 7 ЛОКАЦИЙ' : 'ЗАБЛОКИРОВАН'}</small></article>
         </div>
+        <div class="campaign-route-progress-label">${progressCopy}</div>
         <div class="campaign-route-actions">
-          <button type="button" class="campaign-route-start">${fromShanghai ? 'ПЕРЕЙТИ К ТИХОМУ МЕСТУ' : 'ПОГРУЗИТЬСЯ В ШАНХАЙ'} <i>→</i></button>
-          <button type="button" class="campaign-route-stay" data-route-close>ОСТАТЬСЯ В ОТЧЁТЕ</button>
+          <button type="button" class="campaign-route-start">${nextLabel} <i>→</i></button>
+          <button type="button" class="campaign-route-stay" data-route-close>${fromQuiet ? 'ЗАКРЫТЬ ОТЧЁТ' : 'ОСТАТЬСЯ В ОТЧЁТЕ'}</button>
         </div>
       </div>`;
     document.body.appendChild(overlay);
     requestAnimationFrame(() => overlay.classList.add('visible'));
     overlay.querySelectorAll('[data-route-close]').forEach(node => node.addEventListener('click', () => overlay.remove()));
     overlay.querySelector('.campaign-route-start')?.addEventListener('click', () => {
-      window.location.href = fromShanghai ? 'scene-quiet.html' : 'sim.html?scene=shanghai';
+      if (fromQuiet) { overlay.remove(); this.notify('ТОМ 1 ЗАВЕРШЁН · ОБЩИЙ АРХИВ СОХРАНЁН', 'ok'); return; }
+      window.location.href = fromRyokan ? 'sim.html?scene=shanghai' : 'sim.html?scene=quiet';
     });
     overlay.querySelector('.campaign-route-start')?.focus();
   }
