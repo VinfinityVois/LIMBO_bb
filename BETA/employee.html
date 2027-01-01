@@ -9,6 +9,18 @@
 <link rel="stylesheet" href="css/mobile-performance.css">
 <link rel="stylesheet" href="css/limbo-branding.css">
   <link rel="stylesheet" href="css/employee-mobile-final.css">
+<style>
+.employee-issued-card{display:flex;align-items:center;gap:18px;margin:0 0 1rem;padding:16px 18px;border:1px solid rgba(0,212,232,.28);background:linear-gradient(110deg,rgba(8,28,40,.92),rgba(5,12,20,.96));box-shadow:inset 0 0 26px rgba(0,212,232,.04)}
+.employee-issued-card[hidden]{display:none!important}
+.employee-issued-card-art{width:112px;height:138px;flex:none;display:grid;place-items:center;border:1px solid rgba(0,212,232,.2);background:radial-gradient(ellipse,rgba(0,212,232,.12),rgba(0,0,0,.2))}
+.employee-issued-card-art img{width:100%;height:100%;object-fit:contain;padding:7px;filter:drop-shadow(0 5px 16px rgba(0,212,232,.18))}
+.employee-issued-card-copy{display:flex;flex-direction:column;gap:8px;min-width:0}
+.employee-issued-card-copy small{font:600 8px var(--font-mono);letter-spacing:.16em;color:var(--cyan)}
+.employee-issued-card-copy b{font:700 1rem var(--font-display);letter-spacing:.08em;color:#e5f4f5}
+.employee-issued-card-copy span{font:600 9px var(--font-mono);letter-spacing:.1em;color:#9eb7c1}
+.employee-issued-card-copy em{font:600 10px var(--font-mono);font-style:normal;color:var(--green)}
+@media(max-width:600px){.employee-issued-card{gap:12px;padding:12px}.employee-issued-card-art{width:82px;height:104px}.employee-issued-card-copy b{font-size:.82rem}}
+</style>
 </head>
 <body class="employee-page">
 <div class="noise"></div><div class="scanlines"></div><div class="vignette"></div>
@@ -57,7 +69,12 @@
   </section>
   <section class="collection-section" id="section-medals" hidden><div class="section-heading"><div><small>// ACHIEVEMENT REGISTER</small><h2>ДОСТИЖЕНИЯ</h2><p>Десять глав истории. Карточка открывается после завершения соответствующей главы.</p></div><span class="section-count" id="medalCount">0 / 10</span></div><div class="collection-grid medal-grid" id="medalGrid"></div></section>
   <section class="collection-section" id="section-passes" hidden><div class="section-heading"><div><small>// SECURITY CLEARANCE</small><h2>КАРТЫ ДОПУСКА</h2><p>Оценки за прохождение сектора и пропуска, полученные в симуляции.</p></div><span class="section-count" id="passCount">0 / 10</span></div><div class="subsection-title">ОЦЕНКИ ПРОХОЖДЕНИЯ <span>F — S</span></div><div class="pass-grid" id="gradeGrid"></div><div class="subsection-title">ПРОПУСКИ СИМУЛЯЦИИ <span>RK / CAMPAIGN</span></div><div class="pass-grid sim-pass-grid" id="simPassGrid"></div></section>
-  <section class="collection-section" id="section-characters" hidden><div class="section-heading"><div><small>// PERSONAL CHARMS</small><h2>БРЕЛОКИ И КАРТОЧКИ</h2><p>Коллекционные карточки персонажей и сотрудников. Неоткрытые позиции ждут появления в истории.</p></div><span class="section-count" id="charmCount">0 / 6</span></div><div class="charm-grid" id="charmGrid"></div></section>
+  <section class="collection-section" id="section-characters" hidden><div class="section-heading"><div><small>// PERSONAL CHARMS</small><h2>БРЕЛОКИ И КАРТОЧКИ</h2><p>Коллекционные карточки персонажей и сотрудников. Неоткрытые позиции ждут появления в истории.</p></div><span class="section-count" id="charmCount">0 / 6</span></div>
+   <article class="employee-issued-card" id="employeeIssuedCard" hidden>
+    <div class="employee-issued-card-art"><img id="employeeIssuedCardImage" src="assets/game/items/card1.png" alt="Карточка сотрудника"></div>
+    <div class="employee-issued-card-copy"><small>ЦЕФЕЙ · ПЕРСОНАЛЬНАЯ КАРТОЧКА</small><b id="employeeIssuedCardTitle">КАРТОЧКА СОТРУДНИКА</b><span id="employeeIssuedCardMeta">ОЖИДАНИЕ ДАННЫХ СЕКТОРА</span><em id="employeeIssuedCardScore"></em></div>
+   </article>
+   <div class="charm-grid" id="charmGrid"></div></section>
   <section class="collection-section" id="section-monsters" hidden><div class="section-heading"><div><small>// ENTITY DATABASE</small><h2>БЕСТИАРИЙ</h2><p>Зафиксированные формы, поведенческие особенности и стадии контакта.</p></div><span class="section-count" id="monsterCount">0 / 4</span></div><div class="creature-grid" id="creatureGrid"></div></section>
   <section class="collection-section" id="section-items" hidden><div class="section-heading"><div><small>// OBJECT STORAGE</small><h2>ПРЕДМЕТЫ</h2><p>Реестр находок, инструментов и объектов, обнаруженных в ходе симуляций.</p></div><span class="section-count" id="itemCount">0 / 0</span></div><div class="collection-grid item-grid" id="itemGrid"></div></section>
   <section class="collection-section" id="section-lore" hidden><div class="section-heading"><div><small>// MEMORY FRAGMENTS</small><h2>ЗАПИСИ И ЛОР</h2><p>Подсказки, сюжетные следы и сведения, которые удалось восстановить.</p></div><span class="section-count" id="loreCount">0</span></div><div class="collection-grid" id="loreGrid"></div></section>
@@ -70,8 +87,20 @@
 const $=id=>document.getElementById(id),read=(k,d={})=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
 const showSection=name=>{const sections=document.querySelectorAll('.overview-section,.collection-section');const target=document.getElementById('section-'+name);if(!target)return;sections.forEach(section=>{const active=section===target;section.hidden=!active;section.setAttribute('aria-hidden',String(!active));});document.querySelectorAll('.side-link').forEach(button=>button.classList.toggle('active',button.dataset.section===name));document.querySelectorAll('.quick-collections [data-section]').forEach(button=>button.classList.toggle('active',button.dataset.section===name));target.scrollTop=0;window.scrollTo({top:0,behavior:'instant'});};
 document.addEventListener('click',event=>{const button=event.target.closest('[data-section]');if(!button)return;event.preventDefault();showSection(button.dataset.section);},{capture:true});
-const state=read('limbo_sim_ryokan_v1'),archive=read('limbo_campaign_archive_v1',{results:{},averageScore:0,passTier:0,bestCardTier:0}),personalNotes=read('limbo_employee_notes_v1',[]);
-const flags=state.flags||{},inventory=Array.isArray(state.inventory)?state.inventory:[],dropped=Array.isArray(state.droppedItems)?state.droppedItems:[],visited=Array.isArray(state.visited)?state.visited:[];
+const sectorStates=[
+ {id:'RK-01',name:'РЁКАН',state:read('limbo_sim_ryokan_v1',{})},
+ {id:'SH-CL8',name:'ШАНХАЙ',state:read('limbo_sim_shanghai_full_v1',{})},
+ {id:'QP-BRK',name:'ТИХОЕ МЕСТО',state:read('limbo_sim_quiet_v1',{})}
+];
+const state=sectorStates[0].state,archive=read('limbo_campaign_archive_v1',{results:{},averageScore:0,passTier:0,bestCardTier:0}),personalNotes=read('limbo_employee_notes_v1',[]);
+const flags=Object.assign({},...sectorStates.map(x=>x.state.flags||{}));
+const inventory=sectorStates.flatMap(x=>Array.isArray(x.state.inventory)?x.state.inventory:[]);
+const dropped=sectorStates.flatMap(x=>Array.isArray(x.state.droppedItems)?x.state.droppedItems:[]);
+const visited=Array.from(new Set(sectorStates.flatMap(x=>Array.isArray(x.state.visited)?x.state.visited:[])));
+const personnelCard=read('limbo_character_card_latest',null)
+ || read('limbo_character_card_SHCL8',null)
+ || read('limbo_character_card_QPBRK',null)
+ || read('limbo_character_card_RK01',null);
 const latestResults=archive.results&&typeof archive.results==='object'?Object.entries(archive.results):[],runs=Array.isArray(archive.runs)?archive.runs:latestResults.map(([sectorId,r])=>({...r,sectorId,legacy:true})),sectorDone=runs.length,sectorCount=Array.isArray(archive.completedSectors)?archive.completedSectors.length:latestResults.length;
 const historicalItems=new Set(runs.flatMap(r=>r.items||[])),historicalStudied=new Set(runs.flatMap(r=>r.studiedItems||[])),historicalClues=new Set([...runs.flatMap(r=>r.clueNames||[]),...(Array.isArray(personalNotes)?personalNotes.map(n=>n.flag):[])]),personalNoteMap=new Map((Array.isArray(personalNotes)?personalNotes:[]).map(n=>[n.flag,n])),historicalSecrets=new Set(runs.flatMap(r=>r.secretNames||[])),historicalEncounters=new Set(runs.flatMap(r=>r.encounters||[]));
 const collected=(...ids)=>ids.some(id=>!!(flags['collected_'+id]||flags['took_'+id]||flags['crafted_'+id]||inventory.includes(id)||dropped.some(x=>x&&x.id===id)||historicalItems.has(id)));
@@ -80,6 +109,18 @@ const chapters=Array.from({length:10},(_,i)=>({name:'ГЛАВА '+String(i).padS
 const grades=[['F','assets/game/items/F.png'],['E','assets/game/items/Е.png'],['D','assets/game/items/D.png'],['C','assets/game/items/С.png'],['B','assets/game/items/В.png'],['A','assets/game/items/А.png'],['S','assets/game/items/S.png']];
 const bestScore=runs.reduce((best,r)=>Math.max(best,Number(r.score)||0),0),gradeThresholds=[0,40,52,68,82,92,98],gradeOpen=i=>runs.some(r=>r.grade===grades[i][0]||(!r.grade&&Number(r.score)>=gradeThresholds[i]&&(i===6?Number(r.score)<=100:Number(r.score)<gradeThresholds[i+1])));
 const passTier=Math.max(0,Math.min(3,Number(archive.passTier)||0)),cardTier=sectorDone?Math.max(0,Math.min(6,Number(archive.bestCardTier)||0)):0,hasRunCharmLedger=runs.length>0&&runs.every(r=>Array.isArray(r.charms)),ownedCharms=new Set(hasRunCharmLedger?runs.flatMap(r=>r.charms||[]):(Array.isArray(archive.charms)?archive.charms:[]));
+if(sectorDone||personnelCard){
+ const cardPanel=$('employeeIssuedCard'),cardImage=$('employeeIssuedCardImage'),cardTitle=$('employeeIssuedCardTitle'),cardMeta=$('employeeIssuedCardMeta'),cardScore=$('employeeIssuedCardScore');
+ const savedCardPath=String(personnelCard?.card||'').match(/card[1-6]\.png/i)?.[0];
+ const issuedTier=Math.max(1,Math.min(6,Number(archive.bestCardTier)||Number(savedCardPath?.match(/[1-6]/)?.[0])||cardTier||1));
+ const latestSector=personnelCard?.sector||archive.completedSectors?.[archive.completedSectors.length-1]||'—';
+ const sectorNames={'RK-01':'РЁКАН','SH-CL8':'ШАНХАЙ','QP-BRK':'ТИХОЕ МЕСТО'};
+ if(cardPanel)cardPanel.hidden=false;
+ if(cardImage)cardImage.src='assets/game/items/'+(savedCardPath||('card'+issuedTier+'.png'));
+ if(cardTitle)cardTitle.textContent=personnelCard?.subject||'СОТРУДНИК A-00';
+ if(cardMeta)cardMeta.textContent='КАРТОЧКА '+issuedTier+' / 6 · '+(sectorNames[latestSector]||latestSector);
+ if(cardScore)cardScore.textContent=(personnelCard?.grade||'АРХИВ ЦЕФЕЯ')+' · '+(Number(personnelCard?.score)||Number(archive.averageScore)||0)+'/100';
+}
 const simPasses=[1,2,3].map((n)=>({name:'ПРОПУСК СИМУЛЯЦИИ B'+n,sub:'CAMPAIGN CLEARANCE / '+n,desc:['Базовый пропуск RK. Выдаётся после первого подтверждённого завершения сектора — независимо от оценки. Разрешает переход к следующему этапу кампании.','Усиленный пропуск. Выдаётся, если средняя оценка всех сохранённых прохождений достигла 62/100. Подтверждает устойчивое исследование и сбор свидетельств.','Полный пропуск. Выдаётся при средней оценке кампании от 84/100. Открывает максимальный уровень допуска в текущем протоколе.'][n-1],open:sectorDone>0&&passTier>=n,image:'assets/game/items/b'+n+'.png',condition:['Завершить сектор хотя бы один раз','Средняя оценка кампании ≥ 62','Средняя оценка кампании ≥ 84'][n-1],outcome:['Любая концовка, если сектор закрыт и отчёт сформирован.','Среднее арифметическое всех повторных прохождений — 62/100 или выше.','Среднее арифметическое всех повторных прохождений — 84/100 или выше.'][n-1]}));
 const charmDefs=[
 {name:'МИКО · ДЕЖУРНАЯ',sub:'CHARM 01 · THE HOUSEKEEPER',desc:'Миниатюрный образ девушки, которая будто бы знает планировку рёкана лучше его создателей. Временная легенда персонажа: Мико появляется в чужих воспоминаниях и оставляет метки у дверей.',condition:'Завершить сектор с концовкой «Канал очищен» либо набрать не менее 65 баллов.',chance:32,eligible:runs.some(r=>r.ending==='clear'||Number(r.score)>=65)},
@@ -184,7 +225,7 @@ $('quickMedals').textContent=unlockedMedals+' ИЗ 10';$('quickPasses').textCont
 $('medalCount').textContent=unlockedMedals+' / 10';$('passCount').textContent=(openGrades+openPasses)+' / 10';$('charmCount').textContent=openCharms+' / 6';$('monsterCount').textContent=unlockedMonsters+' / 4';$('itemCount').textContent=unlockedItems+' / '+items.length;$('loreCount').textContent=lore.filter(x=>x.open).length+' / '+lore.length;
 const chronologicalRuns=runs.slice().sort((a,b)=>new Date(a.completedAt||0).getTime()-new Date(b.completedAt||0).getTime());
 const scores=chronologicalRuns.map(r=>Math.max(0,Math.min(100,Number(r.score)||0))),pts=scores.map((v,i)=>({x:scores.length===1?330:38+i*587/(scores.length-1),y:172-v*1.52,v}));
-$('runTimeline').innerHTML=chronologicalRuns.length?chronologicalRuns.slice().reverse().map((r,i)=>{const d=r.completedAt?new Date(r.completedAt):null;const date=d&&!Number.isNaN(d.getTime())?d.toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'ДАТА НЕ СОХРАНЕНА';return '<article class="run-entry"><span class="run-index">#'+String(chronologicalRuns.length-i).padStart(2,'0')+'</span><div class="run-main"><b>'+date+'</b><small>'+({clear:'КАНАЛ ОЧИЩЕН',bind:'СВЯЗЬ ПРИНЯТА',break:'ПЕРЕХОД ПРЕРВАН'}[r.ending]||'ИСХОД НЕ УКАЗАН')+' · '+(Number(r.collected)||0)+' ПРЕДМ. · '+(Number(r.clues)||0)+' ЗАПИСЕЙ</small></div><strong class="run-grade">'+(r.grade||'—')+'</strong><b class="run-score">'+(Number(r.score)||0)+'<small>/100</small></b></article>';}).join(''):'<div class="timeline-empty">АРХИВ ПРОХОЖДЕНИЙ ПОКА ПУСТ</div>';
+$('runTimeline').innerHTML=chronologicalRuns.length?chronologicalRuns.slice().reverse().map((r,i)=>{const d=r.completedAt?new Date(r.completedAt):null;const date=d&&!Number.isNaN(d.getTime())?d.toLocaleString('ru-RU',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'ДАТА НЕ СОХРАНЕНА';const sectorNames={'RK-01':'РЁКАН','SH-CL8':'ШАНХАЙ','QP-BRK':'ТИХОЕ МЕСТО'};return '<article class="run-entry"><span class="run-index">#'+String(chronologicalRuns.length-i).padStart(2,'0')+'</span><div class="run-main"><b>'+date+' · '+(sectorNames[r.sectorId]||r.sectorId||'СЕКТОР')+'</b><small>'+({clear:'КАНАЛ ОЧИЩЕН',bind:'СВЯЗЬ ПРИНЯТА',break:'ПЕРЕХОД ПРЕРВАН'}[r.ending]||'ИСХОД НЕ УКАЗАН')+' · '+(Number(r.collected)||0)+' ПРЕДМ. · '+(Number(r.clues)||0)+' ЗАПИСЕЙ</small></div><strong class="run-grade">'+(r.grade||'—')+'</strong><b class="run-score">'+(Number(r.score)||0)+'<small>/100</small></b></article>';}).join(''):'<div class="timeline-empty">АРХИВ ПРОХОЖДЕНИЙ ПОКА ПУСТ</div>';
 if(pts.length){const d=pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' ');$('chartLine').setAttribute('d',d);$('chartArea').setAttribute('d',d+' L '+pts[pts.length-1].x+' 172 L '+pts[0].x+' 172 Z');$('chartDots').innerHTML=pts.map(p=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#07111a" stroke="#00d4e8" stroke-width="2"><title>'+p.v+'/100</title></circle>').join('');$('chartFoot').textContent=scores.length+' ЗАВЕРШЁННЫХ ПРОХОЖДЕНИЙ · ПОСЛЕДНИЙ РЕЗУЛЬТАТ '+scores[scores.length-1]+'/100';}
 })();
 </script>
