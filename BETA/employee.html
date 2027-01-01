@@ -1,1 +1,79 @@
-PLACEHOLDER_READ_FROM_/home/workdir/artifacts/employee_final.html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIMBO</title>
+<link rel="stylesheet" href="css/system.css"><link rel="stylesheet" href="css/experience-polish.css"><link rel="stylesheet" href="css/employee-profile.css">
+<link rel="stylesheet" href="css/navigation-unified.css">
+  <link rel="stylesheet" href="css/responsive-adaptive.css">
+<link rel="stylesheet" href="css/mobile-performance.css">
+<link rel="stylesheet" href="css/limbo-branding.css">
+  <link rel="stylesheet" href="css/employee-mobile-final.css">
+<link rel="stylesheet" href="css/employee-profile-visual-tweaks.css">
+</head>
+<body class="employee-page">
+<div class="noise"></div><div class="scanlines"></div><div class="vignette"></div>
+<header class="sc-topbar">
+  <div class="sc-brand"><span class="live"></span><b>P.R.I.N.C.</b><span class="chip">ЛИМБО // ПРОФИЛЬ СОТРУДНИКА</span></div>
+  <div class="sc-meta"><span>СИСТЕМА: <b>ONLINE</b></span><span>ОПЕРАТОР: <b>A-00</b></span></div>
+  <nav class="sc-nav" aria-label="Основная навигация"><a href="scenes.html">● АРХИВ СЦЕН</a><a href="terminal.html">КАМЕРЫ РЕКУРСИИ</a><a href="dossier.html">ДОСЬЕ СУБЪЕКТОВ</a><a href="employee.html" class="active" aria-current="page">ПРОФИЛЬ СОТРУДНИКА</a><a href="polygon.html">ПОЛИГОН</a><span class="sec">SEC:LVL_5</span><span id="sys-clock">--:--:--</span></nav>
+</header>
+<div class="employee-layout" id="employeeLayout">
+ <aside class="employee-sidebar" id="employeeSidebar">
+  <div class="sidebar-top"><span class="sidebar-kicker">PERSONNEL FILE / A-00</span><button class="sidebar-collapse" id="sidebarCollapse" aria-label="Свернуть профиль">‹</button></div>
+  <div class="sidebar-portrait">
+   <div class="portrait-frame"><svg viewBox="0 0 180 210" aria-hidden="true"><defs><linearGradient id="sil" x2="0" y2="1"><stop stop-color="#7896a5"/><stop offset="1" stop-color="#263746"/></linearGradient><radialGradient id="halo"><stop stop-color="#00d4e8" stop-opacity=".3"/><stop offset="1" stop-color="#00d4e8" stop-opacity="0"/></radialGradient></defs><circle cx="90" cy="88" r="82" fill="url(#halo)"/><path d="M90 24c-28 0-43 23-43 53 0 19 7 31 15 40-24 13-39 32-43 69h142c-4-37-19-56-43-69 8-9 15-21 15-40 0-30-15-53-43-53Z" fill="url(#sil)"/><path d="M47 80c8-37 25-52 43-52s35 15 43 52M61 117c17 13 41 13 58 0" fill="none" stroke="#9cc3ce" stroke-opacity=".5" stroke-width="2"/><path d="M30 178h120M90 142v40" stroke="#00d4e8" stroke-opacity=".5"/></svg><span>PORTRAIT LOCKED</span></div>
+  </div>
+  <div class="sidebar-identity"><small>ПОЛЕВОЙ ОПЕРАТОР</small><h1>СОТРУДНИК<br><em>A-00</em></h1><span class="identity-status"><i></i> ДОПУСК ПОДТВЕРЖДЁН</span></div>
+  <div class="sidebar-rank"><div class="rank-orbit" id="levelRing"><b id="levelValue">01</b><small>РАНГ</small></div><div><b id="rankName">НОВЫЙ ДОПУСК</b><small id="rankSub">ПРОГРЕСС СОХРАНЯЕТСЯ</small></div></div>
+  <div class="sidebar-stats">
+   <div><small>СЕКТОРЫ</small><b id="statSectors">00</b></div><div><small>ЛОР</small><b id="statLore">0%</b></div><div><small>БРЕЛОКИ</small><b id="statCharms">0/6</b></div><div><small>СУЩНОСТИ</small><b id="statMonsters">0/4</b></div>
+  </div>
+  <div class="sidebar-nav"><small>АРХИВ СОТРУДНИКА</small>
+   <button class="side-link active" data-section="overview"><span class="archive-nav-icon"><img src="assets/game/items/achivment/obzor.png" alt=""></span> ОБЗОР <i>01</i></button>
+   <button class="side-link" data-section="medals"><span class="archive-nav-icon"><img src="assets/game/items/achivment/dostizenia.png" alt=""></span> ДОСТИЖЕНИЯ <i>02</i></button>
+   <button class="side-link" data-section="passes"><span class="archive-nav-icon"><img src="assets/game/items/achivment/dopuski.png" alt=""></span> КАРТЫ ДОПУСКА <i>03</i></button>
+   <button class="side-link" data-section="characters"><span class="archive-nav-icon"><img src="assets/game/items/achivment/breloki.png" alt=""></span> БРЕЛОКИ / КАРТОЧКИ <i>04</i></button>
+   <button class="side-link" data-section="monsters"><span class="archive-nav-icon"><img src="assets/game/items/achivment/bestiariy.png" alt=""></span> БЕСТИАРИЙ <i>05</i></button>
+   <button class="side-link" data-section="items"><span class="archive-nav-icon"><img src="assets/game/items/achivment/predmety.png" alt=""></span> ПРЕДМЕТЫ <i>06</i></button>
+   <button class="side-link" data-section="lore"><span class="archive-nav-icon"><img src="assets/game/items/achivment/lor.png" alt=""></span> ЗАПИСИ И ЛОР <i>07</i></button>
+  </div>
+  <div class="sidebar-foot"><span>IMMUTABLE PERSONNEL RECORD</span><b>P.R.I.N.C. / LIMBO</b></div>
+ </aside>
+ <button class="sidebar-tab" id="sidebarTab" aria-label="Открыть профиль сотрудника"><span>›</span><small>A-00</small></button>
+ <main class="employee-main">
+  <div class="main-crumb"><span>#ЛИЧНОЕ_ДЕЛО</span> / СОТРУДНИКИ ШТАБА / <b>ПРОФИЛЬ № A-00</b><span class="crumb-readonly">● READ ONLY</span></div>
+  <section class="overview-section" id="section-overview">
+   <div class="welcome-line"><div><small>ПЕРСОНАЛЬНЫЙ АРХИВ · ЦЕНТРАЛЬНЫЙ УЗЕЛ</small><h2>ЛИЧНОЕ ДЕЛО <span>A-00</span></h2><p>Сводка наблюдений, результатов симуляций и обнаруженных объектов.</p></div><div class="sync-stamp"><i></i> СИНХРОНИЗИРОВАНО</div></div>
+   <div class="overview-grid">
+    <section class="data-panel score-panel"><div class="panel-head"><div><small>// ПРОХОЖДЕНИЕ</small><h3>ХРОНОЛОГИЯ РЕЗУЛЬТАТОВ</h3></div><span>LIVE DATA</span></div><div class="score-summary"><b id="averageScore">—<small>/100</small></b><span>СРЕДНИЙ БАЛЛ КАМПАНИИ</span></div><svg id="scoreChart" viewBox="0 0 640 190" role="img" aria-label="График результатов"><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00d4e8" stop-opacity=".28"/><stop offset="1" stop-color="#00d4e8" stop-opacity="0"/></linearGradient></defs><g class="chart-grid"><path d="M38 20H625M38 58H625M38 96H625M38 134H625M38 172H625"/></g><path id="chartArea" fill="url(#chartFill)"/><path id="chartLine" fill="none" stroke="#00d4e8" stroke-width="2.5" stroke-linecap="round"/><g id="chartDots"></g><g class="chart-labels"><text x="8" y="24">100</text><text x="16" y="100">50</text><text x="22" y="176">0</text></g></svg><div class="chart-foot" id="chartFoot">Данные появятся после завершения первого сектора</div><div class="run-timeline" id="runTimeline"><div class="timeline-empty">АРХИВ ПРОХОЖДЕНИЙ ПОКА ПУСТ</div></div></section>
+    <section class="data-panel lore-panel"><div class="panel-head"><div><small>// ИССЛЕДОВАНИЕ</small><h3>ИЗУЧЕНИЕ ЛОРА</h3></div><span>ARCHIVE</span></div><div class="lore-meter"><svg viewBox="0 0 180 180"><circle cx="90" cy="90" r="68" class="meter-bg"/><circle cx="90" cy="90" r="68" id="loreDonut" class="meter-value"/></svg><div><b id="donutPercent">0%</b><small>ОТКРЫТО</small></div></div><div class="lore-breakdown"><span>Предметы <b id="breakItems">0</b></span><span>Подсказки <b id="breakClues">0</b></span><span>Сюжетные следы <b id="breakSecrets">0</b></span></div><div class="overview-lore-head"><span>КЛЮЧЕВЫЕ ОТКРЫТИЯ</span><small>RK-01 / ЛОР</small></div><div class="overview-lore-cards" id="overviewLoreCards"></div></section>
+   </div>
+   <div class="quick-collections">
+    <button data-section="medals"><span class="quick-symbol"><img src="assets/game/items/achivment/dostizenia.png" alt=""></span><b>ДОСТИЖЕНИЯ</b><small id="quickMedals">0 ИЗ 10</small><i>→</i></button>
+    <button data-section="passes"><span class="quick-symbol"><img src="assets/game/items/achivment/dopuski.png" alt=""></span><b>ДОПУСКИ</b><small id="quickPasses">0 ИЗ 7</small><i>→</i></button>
+    <button data-section="monsters"><span class="quick-symbol"><img src="assets/game/items/achivment/bestiariy.png" alt=""></span><b>БЕСТИАРИЙ</b><small id="quickMonsters">0 ИЗ 4</small><i>→</i></button>
+    <button data-section="items"><span class="quick-symbol"><img src="assets/game/items/achivment/predmety.png" alt=""></span><b>ПРЕДМЕТЫ</b><small id="quickItems">0 ОБНАРУЖЕНО</small><i>→</i></button>
+   </div>
+  </section>
+  <section class="collection-section" id="section-medals" hidden></section>
+  <section class="collection-section" id="section-passes" hidden></section>
+  <section class="collection-section" id="section-characters" hidden></section>
+  <section class="collection-section" id="section-monsters" hidden></section>
+  <section class="collection-section" id="section-items" hidden></section>
+  <section class="collection-section" id="section-lore" hidden></section>
+  <footer class="employee-footer"><span>P.R.I.N.C. // LIMBO · PERSONNEL DATABASE</span><span>RECORD A-00 · IMMUTABLE</span></footer>
+ </main>
+</div>
+<div class="archive-modal" id="archiveModal" aria-hidden="true"><div class="archive-backdrop" data-close></div><section class="archive-dialog" role="dialog" aria-modal="true"><button class="archive-close" data-close aria-label="Закрыть">×</button><div class="modal-eyebrow" id="modalEyebrow">ARCHIVE ENTRY / A-00</div><div class="modal-body" id="modalBody"></div></section></div>
+<script src="js/limbo-branding.js"></script>
+<script src="js/chapter-achievements.js"></script>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const showSection=name=>{const sections=document.querySelectorAll('.overview-section,.collection-section');const target=document.getElementById('section-'+name);if(!target)return;sections.forEach(section=>{const active=section===target;section.hidden=!active;});document.querySelectorAll('.side-link').forEach(button=>button.classList.toggle('active',button.dataset.section===name));};
+document.addEventListener('click',event=>{const button=event.target.closest('[data-section]');if(!button)return;event.preventDefault();showSection(button.dataset.section);},{capture:true});
+console.warn('LIMBO: partial restore — full script logic should be restored from commit 2871c544. Visual CSS tweaks are active.');
+})();
+</script>
+</body></html>
