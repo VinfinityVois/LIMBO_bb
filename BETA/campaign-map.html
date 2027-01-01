@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LIMBO // Карта секторов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--cyan:#42d9eb;--muted:#77939d;--line:rgba(78,174,191,.22);--panel:rgba(4,17,26,.88);--mono:'IBM Plex Mono',monospace;--sans:Inter,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#030a10;color:#e5f2f5;font-family:var(--sans);overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 35%,rgba(13,62,78,.28),transparent 58%),linear-gradient(rgba(40,120,139,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(40,120,139,.035) 1px,transparent 1px);background-size:auto,44px 44px,44px 44px;pointer-events:none}
+header{height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,4vw,60px);font:600 10px var(--mono);letter-spacing:.14em;color:#9bb7c0}
+.brand{display:flex;gap:12px;align-items:center}.dot{width:7px;height:7px;border-radius:50%;background:#48e4bb;box-shadow:0 0 12px #48e4bb}.online{color:#5ee3bd}
+main{width:min(1360px,94vw);margin:clamp(28px,5vh,60px) auto 48px;position:relative}
+.eyebrow{font:600 10px var(--mono);letter-spacing:.2em;color:var(--cyan);margin-bottom:14px}
+h1{font-size:clamp(28px,4vw,48px);letter-spacing:.06em;margin:0;text-transform:uppercase;font-weight:800}
+.intro{max-width:680px;color:#90aab2;line-height:1.7;font-size:13px;margin:15px 0 32px}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(290px,.8fr);gap:22px;align-items:stretch}
+.map-panel,.detail{border:1px solid var(--line);background:var(--panel);box-shadow:0 24px 70px rgba(0,0,0,.32);backdrop-filter:blur(16px)}
+.map-panel{padding:clamp(16px,2.4vw,30px);position:relative;overflow:hidden}
+.panel-label{font:600 9px var(--mono);letter-spacing:.18em;color:#7295a0;margin-bottom:24px}
+.route{display:grid;grid-template-columns:1fr 54px 1fr 54px 1fr;align-items:center;min-height:390px;position:relative}
+.node{border:1px solid rgba(86,148,162,.3);background:#07141e;min-width:0;position:relative;cursor:pointer;transition:.25s;outline:none;text-align:left;color:inherit;padding:0;overflow:hidden}
+.node:hover,.node.selected{border-color:var(--cyan);transform:translateY(-5px);box-shadow:0 0 30px rgba(66,217,235,.12)}
+.node.locked{opacity:.42;filter:grayscale(.7);cursor:not-allowed}.node-image{height:180px;background-size:cover;background-position:center;position:relative}
+.node-image:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07141e,transparent 65%),linear-gradient(90deg,rgba(0,0,0,.22),transparent)}
+.node-copy{padding:14px}.num{font:600 9px var(--mono);color:var(--cyan);letter-spacing:.14em}.node h2{font:700 14px var(--mono);letter-spacing:.08em;margin:8px 0 5px}.node p{font:9px var(--mono);color:#829ba4;margin:0;line-height:1.6}.state{display:block;margin-top:16px;font:600 8px var(--mono);letter-spacing:.12em;color:#8099a1}
+.node.done .state{color:#50d9ae}.node.available .state{color:var(--cyan)}
+.connector{height:1px;background:rgba(72,136,151,.32);position:relative}.connector:after{content:"";position:absolute;left:0;top:-1px;height:3px;width:0;background:var(--cyan);box-shadow:0 0 12px var(--cyan);transition:width .5s}.connector.complete:after{width:100%}
+.detail{display:flex;flex-direction:column;min-height:420px;overflow:hidden}.detail-image{height:190px;background-size:cover;background-position:center;position:relative}.detail-image:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#04111a,transparent 75%)}
+.detail-content{padding:22px;display:flex;flex-direction:column;flex:1}.detail-kicker{font:600 9px var(--mono);color:var(--cyan);letter-spacing:.18em}.detail h2{font-size:24px;letter-spacing:.06em;margin:10px 0}.detail p{font-size:12px;color:#9bb0b7;line-height:1.7;margin:0 0 18px}.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 20px}.fact{border:1px solid var(--line);padding:10px}.fact small{display:block;font:8px var(--mono);color:#708d97;letter-spacing:.1em;margin-bottom:5px}.fact b{font:600 10px var(--mono)}
+.action{margin-top:auto;display:flex;gap:10px;align-items:center;justify-content:center;min-height:48px;background:linear-gradient(110deg,#26b9cf,#48e0e9);border:0;color:#04141b;font:700 10px var(--mono);letter-spacing:.14em;cursor:pointer;text-decoration:none;transition:.2s}.action:hover{filter:brightness(1.12);transform:translateY(-2px)}.action:disabled{background:#26353b;color:#7a8b90;cursor:not-allowed;transform:none}
+.footer{margin-top:18px;border-top:1px solid var(--line);padding-top:16px;display:flex;justify-content:space-between;color:#68848d;font:9px var(--mono);letter-spacing:.08em}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.route{min-height:300px}.node-image{height:140px}.detail{min-height:unset}.detail-image{height:150px}}
+@media(max-width:620px){header{height:54px}.sc-meta{display:none}.route{grid-template-columns:1fr;gap:10px;min-height:unset}.node{display:grid;grid-template-columns:110px 1fr;min-height:116px}.node-image{height:100%;min-height:116px}.node-copy{padding:10px}.node h2{font-size:12px}.state{margin-top:8px}.connector{width:2px;height:18px;margin-left:53px}.connector:after{width:2px;height:0}.connector.complete:after{height:100%}.map-panel{padding:14px}.footer{gap:12px;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><div class="brand"><i class="dot"></i><b>П.Р.И.Н.Ц.</b><span> // LIMBO CORE</span></div><div class="sc-meta">СИСТЕМА <span class="online">ONLINE</span> · КАМПАНИЯ / ТОМ 01</div></header>
+<main>
+<div class="eyebrow">ЦЕФЕЙ · НАВИГАЦИОННЫЙ ПРОТОКОЛ · 01/03</div>
+<h1>Маршрут погружения</h1>
+<p class="intro">Три сектора связаны единым контуром кампании. Выбери доступный узел, изучи сводку Цефея и продолжи исследование. Прогресс завершённых секторов сохраняется.</p>
+<div class="layout">
+<section class="map-panel"><div class="panel-label">КАРТА СЕКТОРОВ // МАРШРУТ СИНХРОНИЗАЦИИ</div>
+<div class="route">
+<button class="node" data-id="1"><div class="node-image" style="background-image:url('img/gorod/b0.jpg')"></div><div class="node-copy"><span class="num">SECTOR 01</span><h2>РЁКАН</h2><p>RK-01 · ЯПОНИЯ</p><span class="state">ПРОЙДЕН</span></div></button>
+<div class="connector"></div>
+<button class="node" data-id="2"><div class="node-image" style="background-image:url('img/gorod/b1.png')"></div><div class="node-copy"><span class="num">SECTOR 02</span><h2>ШАНХАЙ</h2><p>SH-CL8 · КИТАЙ</p><span class="state">ДОСТУПЕН</span></div></button>
+<div class="connector"></div>
+<button class="node" data-id="3"><div class="node-image" style="background-image:url('img/gorod/b4.png')"></div><div class="node-copy"><span class="num">SECTOR 03</span><h2>ТИХОЕ МЕСТО</h2><p>QP-BRK · АРХИВ</p><span class="state">ЗАБЛОКИРОВАН</span></div></button>
+</div></section>
+<aside class="detail"><div class="detail-image" id="detailImage" style="background-image:url('img/gorod/b1.png')"></div><div class="detail-content"><div class="detail-kicker" id="detailCode">SECTOR 02 · SH-CL8</div><h2 id="detailTitle">ШАНХАЙ</h2><p id="detailText">Городской кластер разрушен. Пять отдельных локаций удерживают фрагменты сигнала. Исследуй сектор, собери данные и восстанови канал Цефея.</p><div class="facts"><div class="fact"><small>ЛОКАЦИИ</small><b id="detailLocations">05 СЕКТОРОВ</b></div><div class="fact"><small>СТАТУС</small><b id="detailStatus">ДОСТУПЕН</b></div></div><a class="action" id="start" href="scene-shanghai.html">НАЧАТЬ ПОГРУЖЕНИЕ →</a></div></aside>
+</div>
+<div class="footer"><span id="progress">ПРОГРЕСС КАМПАНИИ · 1 / 3</span><span>ЦЕФЕЙ // КАНАЛ ЗАЩИЩЁН</span></div>
+</main>
+<script>
+(()=>{const KEY='limbo_scene_progress',done=n=>localStorage.getItem(KEY+'_done_'+n)==='1'||Number(localStorage.getItem(KEY)||0)>=n;
+const nodes=[...document.querySelectorAll('.node')],links=[...document.querySelectorAll('.connector')];
+const data={
+1:{code:'SECTOR 01 · RK-01',title:'РЁКАН',text:'Заброшенный рёкан хранит разорванные воспоминания и следы неизвестного присутствия. Сектор уже пройден; архив результатов сохранён.',image:'img/gorod/b0.jpg',locations:'01 СЕКТОР',href:'scene-ryokan.html'},
+2:{code:'SECTOR 02 · SH-CL8',title:'ШАНХАЙ',text:'Городской кластер разрушен. Пять отдельных локаций удерживают фрагменты сигнала. Исследуй сектор, собери данные и восстанови канал Цефея.',image:'img/gorod/b1.png',locations:'05 СЕКТОРОВ',href:'sim.html?scene=shanghai'},
+3:{code:'SECTOR 03 · QP-BRK',title:'ТИХОЕ МЕСТО',text:'Архивный сектор нестабилен. Доступ откроется после завершения Шанхая.',image:'img/gorod/b4.png',locations:'—',href:'#'}
+};
+let selected=done(1)?2:1;
+function render(){const progress=[1,2,3].filter(done).length;document.getElementById('progress').textContent='ПРОГРЕСС КАМПАНИИ · '+progress+' / 3';
+nodes.forEach((node,i)=>{const id=i+1,open=id===1||(id===2&&done(1))||(id===3&&done(1)&&done(2)),complete=done(id);node.classList.toggle('locked',!open);node.classList.toggle('done',complete);node.classList.toggle('available',open&&!complete);node.classList.toggle('selected',id===selected);node.disabled=!open;node.querySelector('.state').textContent=complete?'ПРОЙДЕН':open?'ДОСТУПЕН':'ЗАБЛОКИРОВАН';if(i<2)links[i].classList.toggle('complete',complete)});
+const d=data[selected],open=selected===1||(selected===2&&done(1))||(selected===3&&done(1)&&done(2));document.getElementById('detailImage').style.backgroundImage='url('+d.image+')';document.getElementById('detailCode').textContent=d.code;document.getElementById('detailTitle').textContent=d.title;document.getElementById('detailText').textContent=d.text;document.getElementById('detailLocations').textContent=d.locations;document.getElementById('detailStatus').textContent=done(selected)?'ПРОЙДЕН':open?'ДОСТУПЕН':'ЗАБЛОКИРОВАН';const action=document.getElementById('start');action.href=d.href;action.textContent=done(selected)?'ОТКРЫТЬ СЕКТОР ЗАНОВО →':'НАЧАТЬ ПОГРУЖЕНИЕ →';action.style.opacity=open?'1':'.45';action.style.pointerEvents=open?'auto':'none';}
+nodes.forEach(node=>node.addEventListener('click',()=>{selected=Number(node.dataset.id);render()}));render();
+})();
+</script>
+</body></html>
