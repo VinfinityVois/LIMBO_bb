@@ -1136,10 +1136,14 @@ export class ImmersionScene {
     const copy=document.getElementById('threatText');
     if (title) title.textContent = this.sector === 'shanghai'
       ? (kind === 'light' ? 'СВЕТОВОЙ ФАНТОМ ОБНАРУЖЕН' : kind === 'sound' ? 'СЛУШАТЕЛЬ УЛОВИЛ СИГНАЛ' : 'ОБИТАТЕЛЬ РАЗЛОМА ПРИБЛИЖАЕТСЯ')
-      : (kind === 'light' ? 'ЮРЭЙ ИДЁТ НА СВЕТ' : kind === 'sound' ? 'КИДЗЁ СЛЫШИТ ТЕБЯ' : 'РОКУДЗЁ ВЫХОДИТ ИЗ ТЕНИ');
+      : this.sector === 'quiet'
+        ? (kind === 'light' ? 'ТЕНЬ БАШНИ ДВИЖЕТСЯ' : kind === 'sound' ? 'ПЛАКАЛЬЩИК УСЛЫШАЛ ТЕБЯ' : 'СТРИГОЙ ВЫХОДИТ ИЗ СКЛЕПА')
+        : (kind === 'light' ? 'ЮРЭЙ ИДЁТ НА СВЕТ' : kind === 'sound' ? 'КИДЗЁ СЛЫШИТ ТЕБЯ' : 'РОКУДЗЁ ВЫХОДИТ ИЗ ТЕНИ');
     if (copy) copy.textContent = this.sector === 'shanghai'
       ? (kind === 'light' ? 'Световой фантом движется на источник сигнала. Погаси всплеск и смени позицию.' : kind === 'sound' ? 'Слушатель уловил твой шум. Замри или попробуй отвлечь его импульсом.' : 'Обитатель слишком долго фиксировал твои перемещения. Теперь он рядом.')
-      : (kind === 'light' ? 'Юрэй в погребальном саване тянется к свету. Погаси источник и не двигайся.' : kind === 'sound' ? 'Кидзё уловила твой голос. Замри или попробуй отвлечь демоницу.' : 'Рокудзё слишком долго наблюдала из соседней комнаты. Теперь она рядом.');
+      : this.sector === 'quiet'
+        ? (kind === 'light' ? 'Тень башни движется по свету холодной колбы. Погаси пламя и смени позицию.' : kind === 'sound' ? 'Плакальщик уловил эхо из пустой палаты. Замри или отвлеки его.' : 'Стригой вышел из склепа. Не смотри в отражение и следи за телеграфом.')
+        : (kind === 'light' ? 'Юрэй в погребальном саване тянется к свету. Погаси источник и не двигайся.' : kind === 'sound' ? 'Кидзё уловила твой голос. Замри или попробуй отвлечь демоницу.' : 'Рокудзё слишком долго наблюдала из соседней комнаты. Теперь она рядом.');
     panel?.classList.add('open'); panel?.setAttribute('aria-hidden','false');
     this.startThreatApproach();
   }
@@ -1159,7 +1163,7 @@ export class ImmersionScene {
     const radar = document.getElementById('radarSignal'); if (radar) radar.textContent = 'СИГНАЛ СТАБИЛЕН';
     if (this.threatKind === 'sound') {
       this.noiseUntil = 0;
-      this.notify(this.sector === 'shanghai' ? 'Ты замер. Слушатель потерял источник сигнала.' : 'Ты замер. Кидзё потеряла источник шума.', 'ok');
+      this.notify(this.sector === 'shanghai' ? 'Ты замер. Слушатель потерял источник сигнала.' : this.sector === 'quiet' ? 'Ты замер. Плакальщик потерял источник эха.' : 'Ты замер. Кидзё потеряла источник шума.', 'ok');
     } else if (Math.random() < .78) {
       simAudio.whisper(this.state.muted);
       this.notify(this.sector === 'shanghai' ? 'Ты затаился. Сигнал сущности постепенно затихает.' : 'Ты затаился. Шаги медленно удаляются.', 'ok');
@@ -3687,7 +3691,7 @@ export class ImmersionScene {
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
     const defeatReason = this.state.sanity <= 0 ? 'Рассудок обрушился. Тело не выдержало и остановилось.' : 'Здоровье исчерпано. Тело больше не отвечает.';
-    overlay.innerHTML = '<div class="limbo-defeat-panel"><span>СИГНАЛ ПОТЕРЯН · ' + (this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01') + '</span><h1>СУБЪЕКТ ПОТЕРЯН</h1><p></p><button type="button" id="defeatRestart">НАЧАТЬ ЗАНОВО</button><a href="' + (this.sector === 'shanghai' ? '/scene-shanghai.html' : '/scene-ryokan.html') + '">ВЕРНУТЬСЯ К ДОСЬЕ</a></div>';
+    overlay.innerHTML = '<div class="limbo-defeat-panel"><span>СИГНАЛ ПОТЕРЯН · ' + this.sectorCode + '</span><h1>СУБЪЕКТ ПОТЕРЯН</h1><p></p><button type="button" id="defeatRestart">НАЧАТЬ ЗАНОВО</button><a href="' + (this.sector === 'shanghai' ? '/scene-shanghai.html' : this.sector === 'quiet' ? '/scene-quiet.html' : '/scene-ryokan.html') + '">ВЕРНУТЬСЯ К ДОСЬЕ</a></div>';
     const reason = overlay.querySelector('p'); if (reason) reason.textContent = defeatReason;
     document.body.appendChild(overlay);
     overlay.querySelector('#defeatRestart')?.addEventListener('click', () => { resetSim(this.saveKey, this.initialLocation); window.location.reload(); });
@@ -3872,12 +3876,14 @@ export class ImmersionScene {
     this.dodgeReady = false; this.guarding = false; this.initiative = 100; this.enemyArmsWeakened = false; this.enemyLegsSlowed = false;
     this.monsterMaxHp = this.spiderInCombat ? 62 : this.threatKind === 'light' ? 42 : this.threatKind === 'sound' ? 34 : 54;
     this.monsterHp = this.monsterMaxHp;
-    this.monsterName = this.spiderInCombat ? 'ДЗЁРОГУМО · ЁКАЙ' : this.sector === 'shanghai'
+    this.monsterName = this.spiderInCombat ? (this.sector === 'ryokan' ? 'ДЗЁРОГУМО · ЁКАЙ' : 'СУЩНОСТЬ СЕКТОРА') : this.sector === 'shanghai'
       ? (this.threatKind === 'light' ? 'СВЕТОВОЙ ФАНТОМ' : this.threatKind === 'sound' ? 'СЛУШАТЕЛЬ КЛАСТЕРА' : 'ОБИТАТЕЛЬ РАЗЛОМА')
-      : (this.threatKind === 'light' ? 'ЮРЭЙ · ОНРЁ' : this.threatKind === 'sound' ? 'КИДЗЁ' : 'РОКУДЗЁ-НО МИЯСУДОКОРО');
+      : this.sector === 'quiet'
+        ? (this.threatKind === 'light' ? 'ТЕНЬ БАШНИ' : this.threatKind === 'sound' ? 'ПЛАКАЛЬЩИК' : 'СТРИГОЙ')
+        : (this.threatKind === 'light' ? 'ЮРЭЙ · ОНРЁ' : this.threatKind === 'sound' ? 'КИДЗЁ' : 'РОКУДЗЁ-НО МИЯСУДОКОРО');
     this.combatTurn = 0; this.combatTarget = 'torso';
     this.state.flags['encounter_' + this.threatKind] = true;
-    this.state.flags['encounter_' + this.threatKind + (this.sector === 'shanghai' ? '_entity' : '_yokai')] = true;
+    this.state.flags['encounter_' + this.threatKind + (this.sector === 'ryokan' ? '_yokai' : '_entity')] = true;
     const locationLabel = document.getElementById('combatLocationLabel');
     const locationSub = document.getElementById('combatLocationSub');
     const zoneLabel = document.getElementById('zoneLabel')?.textContent?.trim();
@@ -4247,6 +4253,11 @@ export class ImmersionScene {
 
   private enemyAttackDescription() {
     if (this.spiderInCombat) return 'Дзёрогумо поднимает руки. Между пальцами натягиваются нити.';
+    if (this.sector === 'quiet') {
+      if (this.threatKind === 'light') return 'Тень башни собирает холодное пламя в узкий импульс.';
+      if (this.threatKind === 'sound') return 'Плакальщик набирает воздух из пустой палаты.';
+      return 'Стригой выходит из склепа, не отбрасывая тени.';
+    }
     if (this.sector === 'quiet') {
       if (this.threatKind === 'light') return 'Тень башни собирает холодное пламя в узкий импульс.';
       if (this.threatKind === 'sound') return 'Плакальщик набирает воздух из пустой палаты.';
