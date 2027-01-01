@@ -1651,7 +1651,10 @@ export class ImmersionScene {
     this.state.flags['examined_' + hs.id] = true;
     this.persistState();
     if (hs.complete && !this.state.selected) {
-      if (this.state.flags.anchor_puzzle_solved) {
+      if (this.sector === 'shanghai') {
+        if (this.state.flags.sh_archive_uploaded) this.showEndingChoices();
+        else { this.openModal(hs); this.showShanghaiCorePuzzle(hs); }
+      } else if (this.state.flags.anchor_puzzle_solved) {
         this.showEndingChoices();
       } else {
         this.openModal(hs);
@@ -1663,6 +1666,29 @@ export class ImmersionScene {
 
     // Contextual item use: these interactions are intentionally tied to visible world objects.
     const selected = this.state.selected;
+    if (this.sector === 'shanghai' && hs.id === 'sh_signal_archive' && selected) {
+      const expected = !this.state.flags.sh_access_token_loaded ? 'sh_access_token' : !this.state.flags.sh_archive_core_loaded ? 'sh_archive_core' : null;
+      if (!expected || selected !== expected) {
+        simAudio.deny(this.state.muted);
+        this.notify('Шлюз не принимает этот объект. Сначала подключи токен доступа, затем сводный архив.', 'warn');
+        return;
+      }
+      const at = this.state.inventory.indexOf(selected);
+      if (at >= 0) this.state.inventory.splice(at, 1);
+      this.state.flags['used_' + selected] = true;
+      this.state.flags['used_on_sh_signal_archive'] = true;
+      this.state.flags[expected === 'sh_access_token' ? 'sh_access_token_loaded' : 'sh_archive_core_loaded'] = true;
+      this.state.selected = null;
+      const uploaded = !!this.state.flags.sh_access_token_loaded && !!this.state.flags.sh_archive_core_loaded;
+      if (uploaded) this.state.flags.sh_archive_uploaded = true;
+      this.persistState();
+      this.renderInv(); this.renderVitals(); this.buildHotspots();
+      simAudio.combine(this.state.muted);
+      this.notify(uploaded ? 'ОБА ПАКЕТА ПРИНЯТЫ · КАНАЛ ЦЕФЕЯ СТАБИЛИЗИРОВАН' : 'Пакет принят. Шлюз ожидает второй компонент.', 'ok');
+      if (uploaded) this.showEndingChoices();
+      else this.showShanghaiCorePuzzle(hs);
+      return;
+    }
     if (hs.id === 'hs_anchor' && selected) {
       this.syncAnchorProgress();
       const sequence: Array<{ id: ItemId; flag: string; thought: string }> = [
@@ -2190,7 +2216,62 @@ export class ImmersionScene {
     document.body.classList.add('inspection-open');
   }
 
+  private showShanghaiCorePuzzle(hs: HotspotDef) {
+    const title = document.getElementById('modalTitle');
+    const body = document.getElementById('modalBody');
+    const visual = document.getElementById('modalVisual');
+    const actions = document.getElementById('modalActions');
+    const note = document.getElementById('modalNote');
+    if (title) title.textContent = 'АРХИВНЫЙ ШЛЮЗ · SH-CL8';
+    if (visual) visual.innerHTML = '<div class="ending-core-art" aria-hidden="true"><i></i><b></b><span></span></div>';
+    if (body) {
+      body.innerHTML = '';
+      const intro = document.createElement('p');
+      intro.className = 'inspection-description';
+      intro.textContent = hs.examine;
+      body.appendChild(intro);
+      const checklist = document.createElement('ul');
+      checklist.className = 'ending-requirements exit-checklist';
+      const objectives: Array<[string,string]> = [
+        ['Фрагмент памяти найден','sh_took_memory_shard'],
+        ['Корневой отпечаток получен','sh_took_root_sample'],
+        ['Фрагмент сигнала извлечён','sh_took_signal_fragment'],
+        ['Ключ линии 08 найден','sh_took_transit_key'],
+        ['Запись свидетеля сохранена','sh_took_witness_record'],
+        ['Токен доступа собран','crafted_sh_access_token'],
+        ['Сводный архив собран','crafted_sh_archive_core'],
+        ['Токен подключён','sh_access_token_loaded'],
+        ['Архив передан','sh_archive_core_loaded'],
+      ];
+      objectives.forEach(([label, flag]) => {
+        const li = document.createElement('li');
+        const done = !!this.state.flags[flag];
+        li.className = done ? 'met' : 'missing';
+        li.textContent = (done ? '✓  ' : '—  ') + label;
+        checklist.appendChild(li);
+      });
+      body.appendChild(checklist);
+      const hint = document.createElement('p');
+      hint.className = 'ending-outcome-copy';
+      hint.textContent = 'Собери пять исходных находок. Соедини фрагмент сигнала с транспортным ключом, а осколок памяти — с корневым отпечатком. Затем выбери собранные пакеты в инвентаре и примени их к шлюзу.';
+      body.appendChild(hint);
+    }
+    if (actions) {
+      actions.innerHTML = '';
+      const close = document.createElement('button');
+      close.type = 'button'; close.className = 'inspection-action quiet';
+      close.textContent = 'ЗАКРЫТЬ';
+      close.addEventListener('click', () => this.closeModal());
+      actions.appendChild(close);
+    }
+    if (note) note.textContent = 'ДАННЫЕ КЛАСТЕРА · ' + this.state.inventory.filter(id => id.startsWith('sh_')).length + ' ПРЕДМЕТОВ В ИНВЕНТАРЕ';
+    const modal = document.getElementById('simModal');
+    if (modal) { modal.hidden = false; modal.classList.add('open'); }
+    document.body.classList.add('inspection-open');
+  }
+
   private showEndingChoices() {
+    if (this.sector === 'shanghai') { this.showShanghaiEndingChoices(); return; }
     if (!this.state.flags.anchor_puzzle_solved) {
       const anchor = hotspotsFor('storage').find(hs => hs.id === 'hs_anchor');
       if (anchor) this.showAnchorPuzzle(anchor);
