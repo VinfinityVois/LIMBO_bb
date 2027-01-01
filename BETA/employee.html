@@ -164,7 +164,7 @@ $('sidebarTab').addEventListener('click',()=>{$('employeeLayout').classList.remo
 if(localStorage.getItem('limbo_employee_sidebar')==='closed')$('employeeLayout').classList.add('sidebar-collapsed');
 if(window.matchMedia('(max-width:760px)').matches){$('employeeLayout').classList.add('sidebar-collapsed');}
 const modal=$('archiveModal');
-function closeModal(){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');$('modalBody').innerHTML='';}
+function closeModal(){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');const dialog=modal.querySelector('.archive-dialog');dialog?.classList.remove('creature-dialog','item-dialog');if(dialog)delete dialog.dataset.kind;$('modalBody').innerHTML='';}
 function renderModalEntry(x,kind,list,index,direction=0){
  modal.querySelector('.archive-entry-nav')?.remove();
  const bodyEl=$('modalBody');
@@ -192,7 +192,7 @@ function renderModalEntry(x,kind,list,index,direction=0){
  }
  if(direction)requestAnimationFrame(()=>requestAnimationFrame(()=>bodyEl.classList.remove('is-changing','slide-next','slide-prev')));
 }
-function openModal(x,kind,list,index){modal.dataset.kind=kind;modal.classList.add('open');modal.setAttribute('aria-hidden','false');renderModalEntry(x,kind,list,index);}
+function openModal(x,kind,list,index){const dialog=modal.querySelector('.archive-dialog');dialog?.classList.toggle('creature-dialog',kind==='creature');dialog?.classList.toggle('item-dialog',kind==='item');if(dialog)dialog.dataset.kind=kind;modal.dataset.kind=kind;modal.classList.add('open');modal.setAttribute('aria-hidden','false');renderModalEntry(x,kind,list,index);}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeModal));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();if(!modal.classList.contains('open'))return;if(e.key==='ArrowRight')modal.querySelector('.entry-next:not(:disabled)')?.click();if(e.key==='ArrowLeft')modal.querySelector('.entry-prev:not(:disabled)')?.click();});
 document.addEventListener('click',e=>{const h=e.target.closest('[data-overview-kind]');if(h){const kind=h.dataset.overviewKind,id=h.dataset.overviewId;if(kind==='creature'){const list=creatures.map(x=>({...x,image:'assets/game/creatures/'+x.image,sub:x.kind})),index=list.findIndex(x=>x.id===id);if(index>=0)openModal(list[index],kind,list,index);}else if(kind==='item'){const index=items.findIndex(x=>x.id===id);if(index>=0)openModal(items[index],kind,items,index);}return;}const b=e.target.closest('.archive-tile');if(!b)return;const lists={medal:chapters,grade:grades.map(([g,image],i)=>({name:'ОЦЕНКА '+g,sub:'SECTOR GRADE',desc:'Оценка за результат прохождения сектора '+g+'.',image,open:gradeOpen(i),condition:['0–39 баллов','40–51 балл','52–67 баллов','68–81 балл','82–91 балл','92–97 баллов','98–100 баллов'][i],outcome:'Награда открывается после завершения сектора с результатом в соответствующем диапазоне. Оценка S — высший результат.'})),sim:simPasses,charm:charms,creature:creatures.map(x=>({...x,image:'assets/game/creatures/'+x.image,sub:x.kind})),item:items,lore};const kind=b.dataset.kind,index=Number(b.dataset.index),list=lists[kind],x=list?.[index];if(x)openModal(x,kind,list,index);});
