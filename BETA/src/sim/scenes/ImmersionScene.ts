@@ -25,7 +25,7 @@ function actionsFor(hs: HotspotDef, state: GameState): string[] {
   return a;
 }
 
-export type ImmersionSector = 'ryokan' | 'shanghai';
+export type ImmersionSector = 'ryokan' | 'shanghai' | 'quiet';
 
 export class ImmersionScene {
   readonly sector: ImmersionSector;
@@ -97,10 +97,11 @@ export class ImmersionScene {
   constructor(sector: ImmersionSector = 'ryokan') {
     simAudio.setLocked(true);
     this.sector = sector;
-    this.monsterName = sector === 'shanghai' ? 'СЛУШАТЕЛЬ КЛАСТЕРА' : 'КИДЗЁ';
+    this.monsterName = sector === 'shanghai' ? 'СЛУШАТЕЛЬ КЛАСТЕРА' : sector === 'quiet' ? 'СТРИГОЙ · QP-BRK' : 'КИДЗЁ';
     document.body.classList.toggle('shanghai-sector', sector === 'shanghai');
-    this.saveKey = sector === 'shanghai' ? 'limbo_sim_shanghai_full_v1' : 'limbo_sim_ryokan_v1';
-    this.initialLocation = sector === 'shanghai' ? 'sh_ruins' : 'gate';
+    document.body.classList.toggle('quiet-sector', sector === 'quiet');
+    this.saveKey = sector === 'shanghai' ? 'limbo_sim_shanghai_full_v1' : sector === 'quiet' ? 'limbo_sim_quiet_v1' : 'limbo_sim_ryokan_v1';
+    this.initialLocation = sector === 'shanghai' ? 'sh_ruins' : sector === 'quiet' ? 'qp_lake' : 'gate';
     this.locationOrder = LOCATION_ORDER_BY_SECTOR[sector];
     this.state = loadState(this.saveKey, this.initialLocation);
     if (sector === 'shanghai' && !localStorage.getItem(this.saveKey)) {
