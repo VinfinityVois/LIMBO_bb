@@ -190,6 +190,18 @@ export class ImmersionScene {
     });
   }
 
+  private get sectorCode(): string {
+    return this.sector === 'shanghai' ? 'SH-CL8' : this.sector === 'quiet' ? 'QP-BRK' : 'RK-01';
+  }
+
+  private get sectorTitle(): string {
+    return this.sector === 'shanghai' ? 'ШАНХАЙ' : this.sector === 'quiet' ? 'ТИХОЕ МЕСТО' : 'РЁКАН';
+  }
+
+  private get sectorDisplayName(): string {
+    return this.sector === 'shanghai' ? 'Шанхай' : this.sector === 'quiet' ? 'Тихое место' : 'Рёкан';
+  }
+
   private persistState() { saveState(this.state, this.saveKey); }
 
   async start() {
@@ -197,10 +209,10 @@ export class ImmersionScene {
     this.bindChrome();
     const combatLabel = document.getElementById('combatLocationLabel');
     const combatSub = document.getElementById('combatLocationSub');
-    if (combatLabel) combatLabel.textContent = this.sector === 'shanghai' ? 'ШАНХАЙ' : 'РЁКАН';
-    if (combatSub) combatSub.textContent = this.sector === 'shanghai' ? 'SH-CL8 · СЕКТОР' : 'RK-01 · СЕКТОР';
+    if (combatLabel) combatLabel.textContent = this.sectorTitle;
+    if (combatSub) combatSub.textContent = this.sectorCode + ' · СЕКТОР';
     const combatEyebrow = document.querySelector<HTMLElement>('.combat-top .hud-eyebrow');
-    if (combatEyebrow) combatEyebrow.textContent = 'КОНТАКТ · ' + (this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01');
+    if (combatEyebrow) combatEyebrow.textContent = 'КОНТАКТ · ' + this.sectorCode;
     if (this.state.completed) {
       this.diving = false;
       document.body.classList.add('sector-finished');
@@ -239,7 +251,7 @@ export class ImmersionScene {
     simAudio.startAtmosphere(this.state.muted, LOCATIONS[this.state.location].ambient);
     this.startSanityDistortions();
     this.pulseMatrix('ok');
-    this.notify('Ты внутри сектора · ' + (this.sector === 'shanghai' ? 'Шанхай' : 'Рёкан'), 'ok');
+    this.notify('Ты внутри сектора · ' + this.sectorDisplayName, 'ok');
     this.scheduleEvents();
     this.startMatrixStreams();
     this.startInterfaceWatchdog();
@@ -258,7 +270,7 @@ export class ImmersionScene {
       const reboot = document.body.classList.contains('system-reboot');
       overlay.dataset.mode = reboot ? 'reboot' : 'initial';
       const title = overlay.querySelector<HTMLElement>('.dive-title');
-      if (title) title.textContent = reboot ? 'ПЕРЕЗАПУСК СЕКТОРА' : (this.sector === 'shanghai' ? 'ПОГРУЖЕНИЕ · SH-CL8' : 'ПОГРУЖЕНИЕ');
+      if (title) title.textContent = reboot ? 'ПЕРЕЗАПУСК СЕКТОРА' : 'ПОГРУЖЕНИЕ · ' + this.sectorCode;
       overlay.querySelector('.dive-module-stack')?.remove();
       const moduleStack = document.createElement('div');
       moduleStack.className = 'dive-module-stack';
@@ -278,7 +290,7 @@ export class ImmersionScene {
       ] : [
         { t: 'ЦЕФЕЙ · HANDSHAKE', c: 'dim' },
         { t: 'НЕЙРО-МОСТ · ОТКРЫТИЕ КАНАЛА', c: '' },
-        { t: this.sector === 'shanghai' ? 'СЕКТОР SH-CL8 · ШАНХАЙ' : 'СЕКТОР RK-01 · РЁКАН', c: 'cyan' },
+        { t: 'СЕКТОР ' + this.sectorCode + ' · ' + this.sectorTitle, c: 'cyan' },
         { t: 'СОМАТИЧЕСКИЙ ШЛЮЗ · СИНХР…', c: '' },
         { t: 'ПОГРУЖЕНИЕ', c: 'hi' },
       ];
@@ -323,21 +335,21 @@ export class ImmersionScene {
       overlay.innerHTML = `
         <div class="sector-briefing-backdrop"></div>
         <div class="sector-briefing-panel">
-          <div class="sector-briefing-kicker">ЦЕФЕЙ · ${this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01'} · ПРОТОКОЛ ВХОДА</div>
+          <div class="sector-briefing-kicker">ЦЕФЕЙ · ${this.sectorCode} · ПРОТОКОЛ ВХОДА</div>
           <h2>ПЕРЕД ВХОДОМ В СЕКТОР</h2>
-          <p class="sector-briefing-intro">${this.sector === 'shanghai' ? 'Кластер 08 нестабилен. Исследуй пять локаций, собирай фрагменты данных, используй предметы и не теряй контроль над восприятием.' : 'Канал нестабилен. Проверь угрозы и быстрые действия перед продолжением.'}</p>
+          <p class="sector-briefing-intro">${this.sector === 'shanghai' ? 'Кластер 08 нестабилен. Исследуй пять локаций, собирай фрагменты данных, используй предметы и не теряй контроль над восприятием.' : this.sector === 'quiet' ? 'Дамп QP-BRK повреждён. Исследуй кладбище, озеро, санаторий, башню, посёлок и склепы. Собери артефакты и восстанови момент 00:00.' : 'Канал нестабилен. Проверь угрозы и быстрые действия перед продолжением.'}</p>
           <div class="sector-briefing-alerts">
-            <article><b><i class="briefing-icon" aria-hidden="true">♫</i> ЗВУК</b><strong>${this.sector === 'shanghai' ? 'Слушатель реагирует на шум' : 'Кидзё слышит шум'}</strong><span>${this.sector === 'shanghai' ? 'Эхо, быстрые действия и возня с предметами могут привлечь сущность. Чем громче звук, тем быстрее она приблизится.' : 'Эхо, звон и возня в инвентаре могут привлечь её. Чем громче звук, тем быстрее она приблизится.'}</span></article>
-            <article><b><i class="briefing-icon" aria-hidden="true">☼</i> СВЕТ</b><strong>${this.sector === 'shanghai' ? 'Свет выдаёт координаты' : 'Юрэй идёт на источник'}</strong><span>${this.sector === 'shanghai' ? 'Источники света и активные терминалы могут выдать положение. Используй окружение осторожно.' : 'Зажжённый фонарь выдаёт положение. Погаси его, если заметишь движение в темноте.'}</span></article>
-            <article><b><i class="briefing-icon" aria-hidden="true">⌛</i> ВРЕМЯ И ПРЕДМЕТЫ</b><strong>Опасность истощает рассудок</strong><span>${this.sector === 'shanghai' ? 'Длительное пребывание в нестабильных зонах и некоторые предметы влияют на рассудок. При нуле рассудка начинает падать здоровье.' : 'Долгое пребывание в комнате и ношение чёрного семени или сшитой маски постепенно разрушают восприятие. При нуле рассудка начинает падать здоровье.'}</span></article>
-            <article><b><i class="briefing-icon" aria-hidden="true">⚠</i> КОНТАКТ</b><strong>Не пропускай телеграф атаки</strong><span>${this.sector === 'shanghai' ? 'Во время контакта следи за телеграфом атаки. Уклоняйся вовремя, выбирай зону удара и применяй подходящие предметы.' : 'В бою уклоняйся во время сигнала. Ошибка отнимает HP; атаки Кидзё дополнительно повреждают рассудок.'}</span></article>
+            <article><b><i class="briefing-icon" aria-hidden="true">♫</i> ЗВУК</b><strong>${this.sector === 'shanghai' ? 'Слушатель реагирует на шум' : this.sector === 'quiet' ? 'Плакальщик слышит шум' : 'Кидзё слышит шум'}</strong><span>${this.sector === 'shanghai' ? 'Эхо, быстрые действия и возня с предметами могут привлечь сущность. Чем громче звук, тем быстрее она приблизится.' : this.sector === 'quiet' ? 'Шум в пустых коридорах разносится далеко. Эхо и быстрые действия могут привлечь Плакальщика.' : 'Эхо, звон и возня в инвентаре могут привлечь её. Чем громче звук, тем быстрее она приблизится.'}</span></article>
+            <article><b><i class="briefing-icon" aria-hidden="true">☼</i> СВЕТ</b><strong>${this.sector === 'shanghai' ? 'Свет выдаёт координаты' : this.sector === 'quiet' ? 'Тень башни следует за светом' : 'Юрэй идёт на источник'}</strong><span>${this.sector === 'shanghai' ? 'Источники света и активные терминалы могут выдать положение. Используй окружение осторожно.' : this.sector === 'quiet' ? 'Холодное пламя проявляет следы, но выдаёт положение. Погаси источник, если увидишь движение в тумане.' : 'Зажжённый фонарь выдаёт положение. Погаси его, если заметишь движение в темноте.'}</span></article>
+            <article><b><i class="briefing-icon" aria-hidden="true">⌛</i> ВРЕМЯ И ПРЕДМЕТЫ</b><strong>Опасность истощает рассудок</strong><span>${this.sector === 'shanghai' ? 'Длительное пребывание в нестабильных зонах и некоторые предметы влияют на рассудок. При нуле рассудка начинает падать здоровье.' : this.sector === 'quiet' ? 'Чем дольше смотришь на неподвижные часы и отражения, тем сильнее искажается восприятие. При нуле рассудка начинает падать здоровье.' : 'Долгое пребывание в комнате и ношение чёрного семени или сшитой маски постепенно разрушают восприятие. При нуле рассудка начинает падать здоровье.'}</span></article>
+            <article><b><i class="briefing-icon" aria-hidden="true">⚠</i> КОНТАКТ</b><strong>Не пропускай телеграф атаки</strong><span>${this.sector === 'shanghai' ? 'Во время контакта следи за телеграфом атаки. Уклоняйся вовремя, выбирай зону удара и применяй подходящие предметы.' : this.sector === 'quiet' ? 'Следи за телеграфом атаки и не путай отражение с настоящим противником. Уклоняйся в момент удара.' : 'В бою уклоняйся во время сигнала. Ошибка отнимает HP; атаки Кидзё дополнительно повреждают рассудок.'}</span></article>
           </div>
           <div class="sector-briefing-quick-label">БЫСТРЫЕ ДЕЙСТВИЯ</div>
           <div class="sector-briefing-quick">
             <button type="button" data-brief-action="echo"><kbd>Q</kbd><span><strong>ЭХО</strong><small>Послать звук в помещение</small></span></button>
             <button type="button" data-brief-action="use"><kbd>R</kbd><span><strong>ПРИМЕНИТЬ</strong><small>Предмет из инвентаря</small></span></button>
             <button type="button" data-brief-action="inspect"><kbd>F</kbd><span><strong>ИЗУЧИТЬ</strong><small>Осмотреть находку</small></span></button>
-            <button type="button" data-brief-action="${this.sector === 'shanghai' ? 'map' : 'lantern'}"><kbd>${this.sector === 'shanghai' ? 'M' : 'L'}</kbd><span><strong>${this.sector === 'shanghai' ? 'КАРТА КЛАСТЕРА' : (this.lightActive ? 'ПОГАСИТЬ СВЕТ' : 'ФОНАРЬ')}</strong><small>${this.sector === 'shanghai' ? 'Показать маршрут пяти локаций' : (hasLantern ? 'Переключить источник света' : 'Действие после нахождения фонаря')}</small></span></button>
+            <button type="button" data-brief-action="${this.sector !== 'ryokan' ? 'map' : 'lantern'}"><kbd>${this.sector !== 'ryokan' ? 'M' : 'L'}</kbd><span><strong>${this.sector !== 'ryokan' ? 'КАРТА СЕКТОРА' : (this.lightActive ? 'ПОГАСИТЬ СВЕТ' : 'ФОНАРЬ')}</strong><small>${this.sector !== 'ryokan' ? 'Показать маршрут локаций' : (hasLantern ? 'Переключить источник света' : 'Действие после нахождения фонаря')}</small></span></button>
           </div>
           <div class="sector-briefing-hotkeys"><span><kbd>E</kbd> ОТВЕТ НА СИГНАЛ</span><span><kbd>Q</kbd> ЭХО / ШУМ</span><span><kbd>R</kbd> ПРИМЕНИТЬ</span><span><kbd>F</kbd> ИЗУЧИТЬ</span><span><kbd>X</kbd> ВЫБРОСИТЬ</span><span><kbd>1–9</kbd> СЛОТ</span><span><kbd>ESC</kbd> ЗАКРЫТЬ / ОТСТУПИТЬ</span><span><kbd>БОЙ</kbd> 1–4 ДЕЙСТВИЯ</span></div>
           <div class="sector-briefing-footer"><span>СИМУЛЯЦИЯ ПРИОСТАНОВЛЕНА</span><button type="button" data-brief-continue>ПРОДОЛЖИТЬ ПОГРУЖЕНИЕ <i>→</i></button></div>
@@ -393,18 +405,18 @@ export class ImmersionScene {
       overlay.innerHTML = `
         <div class="sim-tutorial-backdrop"></div>
         <div class="sim-tutorial-shell">
-          <div class="sim-tutorial-kicker">ЦЕФЕЙ · ПЕРВИЧНЫЙ ИНСТРУКТАЖ / ${this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01'}</div>
+          <div class="sim-tutorial-kicker">ЦЕФЕЙ · ПЕРВИЧНЫЙ ИНСТРУКТАЖ / ${this.sectorCode}</div>
           <h2 id="simTutorialTitle">ПЕРЕД НАЧАЛОМ</h2>
           <p class="sim-tutorial-intro">Связь установлена. Коротко о том, как ориентироваться в секторе и не потерять важные находки.</p>
           <div class="sim-tutorial-grid">
             <article><b>01 / ИССЛЕДОВАНИЕ</b><strong>Точки на локации</strong><span>Нажимай на отмеченные места, осматривай окружение. Записки можно прочитать, сохранить в личном деле и забрать.</span></article>
             <article><b>02 / ИНВЕНТАРЬ</b><strong>Предметы и сочетания</strong><span>Выбери предмет в инвентаре, затем примени его к объекту. Некоторые вещи можно изучить, использовать или выбросить.</span></article>
-            <article><b>03 / ОПАСНОСТЬ</b><strong>Свет, звук и время</strong><span>${this.sector === 'shanghai' ? 'Шум привлекает Слушателя, световые всплески выдают координаты, а пребывание в нестабильной зоне усиливает давление Обитателя.' : 'Шум привлекает Кидзё, свет — Юрэй, а долгое пребывание в комнате может привлечь Рокудзё.'}</span></article>
+            <article><b>03 / ОПАСНОСТЬ</b><strong>Свет, звук и время</strong><span>${this.sector === 'shanghai' ? 'Шум привлекает Слушателя, световые всплески выдают координаты, а пребывание в нестабильной зоне усиливает давление Обитателя.' : this.sector === 'quiet' ? 'Шум привлекает Плакальщика, свет — Тень башни, а долгий взгляд на неподвижные часы усиливает давление Стригоя.' : 'Шум привлекает Кидзё, свет — Юрэй, а долгое пребывание в комнате может привлечь Рокудзё.'}</span></article>
             <article><b>04 / ЛИЧНОЕ ДЕЛО</b><strong>Мысли и записи</strong><span>Открывай журнал в панели инвентаря. Там сохраняются прочитанные записки, наблюдения и изученные свойства.</span></article>
           </div>
           <div class="sim-tutorial-keys">
             <div><b>E</b><span>Эхо / ответить на сигнал</span></div>
-            ${this.sector === 'shanghai' ? '<div><b>M</b><span>Открыть карту кластера</span></div>' : ''}
+            ${this.sector !== 'ryokan' ? '<div><b>M</b><span>Открыть карту сектора</span></div>' : ''}
             <div><b>Q</b><span>Позвать — создать шум</span></div>
             <div><b>R</b><span>Применить выбранный предмет</span></div>
             <div><b>F</b><span>Изучить выбранный предмет</span></div>
@@ -709,7 +721,7 @@ export class ImmersionScene {
       this.diving = true;
       if (isExit) {
         this.stopRuntimeForExit();
-        window.setTimeout(() => window.location.assign(new URL(this.sector === 'shanghai' ? 'scene-shanghai.html' : 'scene-ryokan.html', window.location.href).toString()), 1550);
+        window.setTimeout(() => window.location.assign(new URL(this.sector === 'shanghai' ? 'scene-shanghai.html' : this.sector === 'quiet' ? 'scene-quiet.html' : 'scene-ryokan.html', window.location.href).toString()), 1550);
       } else {
         this.stopRuntimeForExit();
         document.body.classList.add('system-reboot');
@@ -731,7 +743,7 @@ export class ImmersionScene {
 
         window.setTimeout(() => {
           const replayUrl = new URL('sim.html', window.location.href);
-          if (this.sector === 'shanghai') replayUrl.searchParams.set('scene', 'shanghai');
+          if (this.sector !== 'ryokan') replayUrl.searchParams.set('scene', this.sector);
           replayUrl.searchParams.set('replay', String(Date.now()));
           window.location.replace(replayUrl.toString());
         }, 1550);
@@ -809,7 +821,7 @@ export class ImmersionScene {
       const key = e.key.toLowerCase();
       if (!document.getElementById('combatScreen')?.classList.contains('open')) {
         if (document.getElementById('simModal')?.classList.contains('open') || document.getElementById('spiderDialogue')) return;
-        if (key === 'm' && this.sector === 'shanghai') {
+        if (key === 'm' && this.sector !== 'ryokan') {
           const routeMap = document.getElementById('shanghaiRouteMap');
           if (routeMap) routeMap.remove(); else this.showSectorRouteMap();
           return;
