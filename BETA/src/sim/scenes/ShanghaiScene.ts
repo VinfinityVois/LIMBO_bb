@@ -301,8 +301,13 @@ export class ShanghaiScene {
   private showComplete() {
     document.body.classList.add('sector-finished');
     const panel = document.createElement('section'); panel.className = 'shanghai-complete';
-    panel.innerHTML = '<div class="shanghai-complete-card"><span>ЦЕФЕЙ · ОТЧЁТ SH-CL8</span><h1>СЕКТОР ЗАКРЫТ</h1><p>Пять фрагментов данных переданы в архив. Все пять секторов кластера 08 синхронизированы.</p><div class="shanghai-result">ДАННЫЕ · ' + this.state.evidence.length + ' / 5</div><button type="button" id="shanghaiReturn">ВЕРНУТЬСЯ К КАРТЕ</button></div>';
+    panel.innerHTML = '<div class="shanghai-complete-card"><span>ЦЕФЕЙ · ОТЧЁТ SH-CL8</span><h1>СЕКТОР ЗАКРЫТ</h1><p>Пять фрагментов данных переданы в архив. Все пять секторов кластера 08 синхронизированы.</p><div class="shanghai-result">ДАННЫЕ · ' + this.state.evidence.length + ' / 5</div><div class="shanghai-complete-actions"><button type="button" id="shanghaiReturn">ВЕРНУТЬСЯ К КАРТЕ</button><button type="button" id="shanghaiReplay">ПЕРЕИГРАТЬ СЕКТОР</button></div></div>';
     document.body.appendChild(panel);
     document.getElementById('shanghaiReturn')?.addEventListener('click', () => { location.href = 'scenes.html'; });
+    document.getElementById('shanghaiReplay')?.addEventListener('click', () => {
+      if (!window.confirm('Начать Шанхай заново? Текущий результат сектора будет перезаписан.')) return;
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    });
   }
 }
