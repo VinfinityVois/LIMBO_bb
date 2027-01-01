@@ -12,7 +12,7 @@ import { LOCATIONS, LOCATION_ORDER_BY_SECTOR, hotspotsFor, ITEMS, RECIPES, itemS
 import type { HotspotDef } from '../data/ryokan/hotspots';
 import { ParallaxRenderer } from '../systems/Parallax';
 import { simAudio } from '../audio/SimAudio';
-import { loadCampaignArchive, recordCampaignSector } from '../state/CampaignProgress';
+import { loadCampaignArchive, recordCampaignSector, type CampaignArchive, type CampaignRun } from '../state/CampaignProgress';
 
 function actionsFor(hs: HotspotDef, state: GameState): string[] {
   const a: string[] = ['Осмотреть'];
@@ -2830,6 +2830,82 @@ export class ImmersionScene {
     (overlay.querySelector('.campaign-route-close') as HTMLButtonElement | null)?.focus();
   }
 
+  private getCampaignCharmDrops(
+    archive: CampaignArchive,
+    previousRun: CampaignRun | null,
+    score: number,
+    secretCount: number,
+  ): string[] {
+    if (previousRun) return previousRun.charms || [];
+    const hasRunCharmLedger = archive.runs.length > 0 && archive.runs.every(run => Array.isArray(run.charms));
+    const previouslyOwned = new Set(
+      hasRunCharmLedger ? archive.runs.flatMap(run => run.charms || []) : (archive.charms || [])
+    );
+    const charmRules = [
+      { id: 'charm_1', chance: .32, eligible: this.state.ending === 'clear' || score >= 65 },
+      { id: 'charm_2', chance: .34, eligible: this.sector === 'ryokan'
+        ? !!(this.state.flags.spider_story_heard || this.state.flags.spider_recognized)
+        : secretCount > 0 },
+      { id: 'charm_3', chance: .24, eligible: !!this.state.flags.encounter_light },
+      { id: 'charm_4', chance: .22, eligible: !!this.state.flags.encounter_sound },
+      { id: 'charm_5', chance: .16, eligible: !!this.state.flags.encounter_dweller && secretCount > 0 },
+      { id: 'charm_6', chance: .08, eligible: score >= 92 && this.state.ending === 'clear' },
+    ];
+    return charmRules.filter(rule =>
+      rule.eligible && !previouslyOwned.has(rule.id) && Math.random() < rule.chance
+    ).map(rule => rule.id);
+  }
+
+  private appendCampaignRewards(
+    body: HTMLElement,
+    archive: CampaignArchive,
+    grade: string,
+    gradeTier: number,
+    charmDrops: string[],
+    subject: string,
+  ) {
+    const passTier = Math.max(1, Math.min(3, Number(archive.passTier) || 1));
+    const cardTier = Math.max(1, Math.min(6, Number(archive.bestCardTier) || gradeTier || 1));
+    const rewards = document.createElement('section');
+    rewards.className = 'sector-rewards report-rewards';
+    const pass = document.createElement('article');
+    pass.className = 'reward-card reward-pass';
+    pass.innerHTML = '<img src="/assets/game/items/b' + passTier + '.png" alt="Накопительный пропуск"><div><small>ПРОПУСК СЕКТОРА · НАКОПИТЕЛЬНЫЙ</small><strong>ДОСТУП К СЛЕДУЮЩЕМУ СЕКТОРУ</strong><b>УРОВЕНЬ ' + passTier + ' / 3</b><em>Средняя оценка кампании: ' + archive.averageScore + ' · секторов: ' + archive.completedSectors.length + '</em></div>';
+    const card = document.createElement('article');
+    card.className = 'reward-card reward-id';
+    card.innerHTML = '<img src="/assets/game/items/card' + cardTier + '.png" alt="Карточка персонажа"><div><small>КАРТОЧКА ПЕРСОНАЖА · АРХИВ ЦЕФЕЯ</small><strong>' + subject + '</strong><b>КАРТОЧКА ' + cardTier + ' / 6</b><em>Текущая оценка: ' + grade + ' · лучший ранг сохраняется между секторами</em></div>';
+    rewards.append(pass, card);
+    if (charmDrops.length) {
+      charmDrops.forEach(id => {
+        const number = Number(id.replace('charm_', ''));
+        const charm = document.createElement('article');
+        charm.className = 'reward-card reward-charm';
+        charm.innerHTML = '<img src="/assets/game/items/card' + number + '.png" alt="Новый брелок"><div><small>РЕДКАЯ НАХОДКА · БРЕЛОК ПЕРСОНАЖА</small><strong>НОВАЯ ЗАПИСЬ В КОЛЛЕКЦИИ</strong><b>БРЕЛОК ' + String(number).padStart(2,'0') + ' / 06</b><em>Награда выпала случайно и сохранена в личном деле сотрудника.</em></div>';
+        rewards.appendChild(charm);
+      });
+    } else {
+      const missed = document.createElement('article');
+      missed.className = 'reward-card reward-charm reward-charm-missed';
+      missed.innerHTML = '<div><small>КОЛЛЕКЦИОННЫЙ РЕЕСТР</small><strong>БРЕЛОК НЕ ОБНАРУЖЕН</strong><em>В этом прохождении редкая награда не выпала. Условия и шанс изменятся при следующем заходе.</em></div>';
+      rewards.appendChild(missed);
+    }
+    body.appendChild(rewards);
+  }
+
+  private markCampaignSceneCompleted() {
+    const sceneId = this.sector === 'ryokan' ? 1 : this.sector === 'shanghai' ? 2 : 3;
+    try {
+      localStorage.setItem('limbo_scene_progress_done_' + sceneId, '1');
+      const current = Number(localStorage.getItem('limbo_scene_progress') || '0');
+      if (!Number.isFinite(current) || current < sceneId) {
+        localStorage.setItem('limbo_scene_progress', String(sceneId));
+      }
+      const limbo = (window as Window & { LIMBO?: { markDone?: (id: number) => void } }).LIMBO;
+      limbo?.markDone?.(sceneId);
+      window.dispatchEvent(new CustomEvent('limbo:progress'));
+    } catch { /* the report remains available if progress storage is blocked */ }
+  }
+
   private showShanghaiRunReport() {
     this.ensureInterfaceWindows();
     const modal = document.getElementById('simModal');
@@ -2871,16 +2947,18 @@ export class ImmersionScene {
     const previousRun = this.state.campaignRunId
       ? existingArchive.runs.find(run => run.runId === this.state.campaignRunId) || null
       : null;
+    const secretCount = ['sh_channel_clean','sh_channel_bound','sh_channel_damaged'].filter(flag => !!this.state.flags[flag]).length;
+    const charmDrops = this.getCampaignCharmDrops(existingArchive, previousRun, score, secretCount);
     const archive = previousRun ? existingArchive : recordCampaignSector('SH-CL8', {
       score, grade, gradeTier, collected: collected.length, used: used.length,
-      clues: clues.length, secrets: ['sh_channel_clean','sh_channel_bound','sh_channel_damaged'].filter(flag => !!this.state.flags[flag]).length,
+      clues: clues.length, secrets: secretCount,
       ending: this.state.ending, completedAt: new Date().toISOString(),
       health: this.state.health, sanity: this.state.sanity, visited: this.state.visited.length,
       items: collected, studiedItems: sectorItems.filter(id => !!this.state.flags['studied_' + id]),
       clueNames: clues.map(key => clueLabels[key]), secretNames: ['Очищенный канал','Закреплённая связь','Повреждённый переход']
         .filter((_,index) => !!this.state.flags[['sh_channel_clean','sh_channel_bound','sh_channel_damaged'][index]]),
       encounters: ['light','sound','dweller'].filter(kind => !!this.state.flags['encounter_' + kind]),
-      charms: [],
+      charms: charmDrops,
     });
     if (!previousRun) {
       this.state.flags.campaign_recorded = true;
@@ -2888,11 +2966,16 @@ export class ImmersionScene {
       localStorage.setItem('limbo_campaign_current_run', this.state.campaignRunId || '');
       this.persistState();
     }
+    this.markCampaignSceneCompleted();
     try {
-      localStorage.setItem('limbo_character_card_SHCL8', JSON.stringify({
+      localStorage.setItem('limbo_pass_SH03', '1');
+      const characterCard = {
         sector:'SH-CL8',subject:'ОПЕРАТОР D-63',ending:this.state.ending,grade,score,
+        card:'card' + Math.max(1, Math.min(6, archive.bestCardTier || gradeTier)) + '.png',
         health:this.state.health,sanity:this.state.sanity,visited:this.state.visited.length,createdAt:new Date().toISOString()
-      }));
+      };
+      localStorage.setItem('limbo_character_card_SHCL8', JSON.stringify(characterCard));
+      localStorage.setItem('limbo_character_card_latest', JSON.stringify(characterCard));
       localStorage.setItem('limbo_next_sector_pass', JSON.stringify({
         image:'b' + archive.passTier + '.png',tier:archive.passTier,averageScore:archive.averageScore,
         completedSectors:archive.completedSectors,totalCollected:archive.totalCollected,totalUsed:archive.totalUsed,
@@ -2912,6 +2995,7 @@ export class ImmersionScene {
       rating.className = 'sector-rating';
       rating.innerHTML = '<span>ОЦЕНКА ПРОХОЖДЕНИЯ</span><strong>' + grade + '</strong><b>' + score + ' / 100</b><small>Пять локаций · предметы · подсказки · состояние оператора</small>';
       body.appendChild(rating);
+      this.appendCampaignRewards(body, archive, grade, gradeTier, charmDrops, 'ОПЕРАТОР D-63');
 
       const summary = document.createElement('section');
       summary.className = 'campaign-totals';
@@ -3080,16 +3164,18 @@ export class ImmersionScene {
     const previousRun = this.state.campaignRunId
       ? existingArchive.runs.find(run => run.runId === this.state.campaignRunId) || null
       : null;
+    const secretCount = ['qp_loop_stopped','qp_moment_bound','qp_archive_damaged'].filter(flag => !!this.state.flags[flag]).length;
+    const charmDrops = this.getCampaignCharmDrops(existingArchive, previousRun, score, secretCount);
     const archive = previousRun ? existingArchive : recordCampaignSector('QP-BRK', {
       score,grade,gradeTier,collected:collected.length,used:used.length,clues:clues.length,
-      secrets:['qp_loop_stopped','qp_moment_bound','qp_archive_damaged'].filter(flag=>!!this.state.flags[flag]).length,
+      secrets:secretCount,
       ending:this.state.ending,completedAt:new Date().toISOString(),health:this.state.health,sanity:this.state.sanity,
       visited:this.state.visited.length,items:collected,studiedItems:sectorItems.filter(id=>!!this.state.flags['studied_'+id]),
       clueNames:clues.map(key=>clueLabels[key]),
       secretNames:['Повторение остановлено','Момент закреплён','Архив повреждён']
         .filter((_,index)=>!!this.state.flags[['qp_loop_stopped','qp_moment_bound','qp_archive_damaged'][index]]),
       encounters:['light','sound','dweller'].filter(kind=>!!this.state.flags['encounter_'+kind]),
-      charms:[],
+      charms:charmDrops,
     });
     if (!previousRun) {
       this.state.flags.campaign_recorded = true;
@@ -3097,11 +3183,15 @@ export class ImmersionScene {
       localStorage.setItem('limbo_campaign_current_run',this.state.campaignRunId || '');
       this.persistState();
     }
+    this.markCampaignSceneCompleted();
     try {
-      localStorage.setItem('limbo_character_card_QPBRK',JSON.stringify({
+      const characterCard = {
         sector:'QP-BRK',subject:'ОПЕРАТОР D-63',ending:this.state.ending,grade,score,
+        card:'card' + Math.max(1, Math.min(6, archive.bestCardTier || gradeTier)) + '.png',
         health:this.state.health,sanity:this.state.sanity,visited:this.state.visited.length,createdAt:new Date().toISOString()
-      }));
+      };
+      localStorage.setItem('limbo_character_card_QPBRK',JSON.stringify(characterCard));
+      localStorage.setItem('limbo_character_card_latest',JSON.stringify(characterCard));
       localStorage.setItem('limbo_next_sector_pass',JSON.stringify({
         image:'b'+archive.passTier+'.png',tier:archive.passTier,averageScore:archive.averageScore,
         completedSectors:archive.completedSectors,totalCollected:archive.totalCollected,totalUsed:archive.totalUsed,
@@ -3120,6 +3210,7 @@ export class ImmersionScene {
       rating.className = 'sector-rating';
       rating.innerHTML = '<span>ОЦЕНКА ПРОХОЖДЕНИЯ</span><strong>' + grade + '</strong><b>' + score + ' / 100</b><small>Семь локаций · артефакты · подсказки · состояние оператора</small>';
       body.appendChild(rating);
+      this.appendCampaignRewards(body, archive, grade, gradeTier, charmDrops, 'ОПЕРАТОР D-63');
       const summary = document.createElement('section');
       summary.className = 'campaign-totals';
       summary.innerHTML =
@@ -3251,27 +3342,11 @@ export class ImmersionScene {
     const gradeTier = ({ F: 1, E: 2, D: 3, C: 4, B: 5, A: 6, S: 7 } as Record<string, number>)[grade];
     const gradeArt = ({ F: 'F.png', E: 'Е.png', D: 'D.png', C: 'С.png', B: 'В.png', A: 'А.png', S: 'S.png' } as Record<string, string>)[grade];
 
-    const charmRules = [
-      { id: 'charm_1', chance: .32, eligible: this.state.ending === 'clear' || score >= 65 },
-      { id: 'charm_2', chance: .34, eligible: !!(this.state.flags.spider_story_heard || this.state.flags.spider_recognized) },
-      { id: 'charm_3', chance: .24, eligible: !!this.state.flags.encounter_light },
-      { id: 'charm_4', chance: .22, eligible: !!this.state.flags.encounter_sound },
-      { id: 'charm_5', chance: .16, eligible: !!this.state.flags.encounter_dweller && secretCount > 0 },
-      { id: 'charm_6', chance: .08, eligible: score >= 92 && this.state.ending === 'clear' }
-    ];
     const existingArchive = loadCampaignArchive();
-    // The run id belongs to this save, not a global pointer that can be left behind
-    // after a replay. This prevents a previous run's charm from appearing in a new report.
     const previousRun = this.state.campaignRunId
       ? existingArchive.runs.find(run => run.runId === this.state.campaignRunId) || null
       : null;
-    // Each eligible, not-yet-owned charm gets its own independent roll on this run.
-    // The exact run record is reused on refresh, so report and dossier always agree.
-    const hasRunCharmLedger = existingArchive.runs.length > 0 && existingArchive.runs.every(run => Array.isArray(run.charms));
-    const previouslyOwned = new Set(hasRunCharmLedger ? existingArchive.runs.flatMap(run => run.charms || []) : (existingArchive.charms || []));
-    const charmDrops = previousRun ? (previousRun.charms || []) : charmRules.filter(rule =>
-      rule.eligible && !previouslyOwned.has(rule.id) && Math.random() < rule.chance
-    ).map(rule => rule.id);
+    const charmDrops = this.getCampaignCharmDrops(existingArchive, previousRun, score, secretCount);
     const archive = previousRun ? existingArchive : recordCampaignSector('RK-01', {
       score, grade, gradeTier, collected: collected.length, used: used.length,
       clues: clueCount, secrets: secretCount, ending: this.state.ending,
@@ -3286,11 +3361,12 @@ export class ImmersionScene {
       localStorage.setItem('limbo_campaign_current_run', this.state.campaignRunId || '');
       this.persistState();
     }
+    this.markCampaignSceneCompleted();
     try {
       localStorage.setItem('limbo_pass_RK02', '1');
       localStorage.setItem('limbo_character_card_RK01', JSON.stringify({
         sector: 'RK-01', subject: 'СУБЪЕКТ 01', ending: this.state.ending,
-        grade, score, card: 'card' + Math.min(6, gradeTier) + '.png', health: this.state.health,
+        grade, score, card: 'card' + Math.max(1, Math.min(6, archive.bestCardTier || gradeTier)) + '.png', health: this.state.health,
         sanity: this.state.sanity, visited: this.state.visited.length,
         createdAt: new Date().toISOString()
       }));
@@ -3322,30 +3398,8 @@ export class ImmersionScene {
       rating.innerHTML = '<span>ОЦЕНКА ПРОХОЖДЕНИЯ</span><strong>' + grade + '</strong><b>' + score + ' / 100</b><small>Находки · применение · подсказки · сюжетные следы</small>';
       body.appendChild(rating);
 
-      const rewards = document.createElement('section');
-      rewards.className = 'sector-rewards report-rewards';
-      const pass = document.createElement('article');
-      pass.className = 'reward-card reward-pass';
-      pass.innerHTML = '<img src="/assets/game/items/b' + archive.passTier + '.png" alt="Пропуск следующего сектора"><div><small>ПРОПУСК СЕКТОРА · НАКОПИТЕЛЬНЫЙ</small><strong>ДОСТУП К СЛЕДУЮЩЕМУ СЕКТОРУ</strong><b>УРОВЕНЬ ' + archive.passTier + ' / 3</b><em>Средняя оценка кампании: ' + archive.averageScore + ' · секторов: ' + archive.scoreCount + '</em></div>';
-      const card = document.createElement('article');
-      card.className = 'reward-card reward-id';
-      card.innerHTML = '<img src="/assets/game/items/card' + Math.max(1, Math.min(6, archive.bestCardTier)) + '.png" alt="Карточка персонажа"><div><small>КАРТОЧКА ПЕРСОНАЖА · АРХИВ ЦЕФЕЯ</small><strong>СУБЪЕКТ 01</strong><b>КАРТОЧКА ' + Math.max(1, Math.min(6, archive.bestCardTier)) + ' / 6</b><em>Текущая оценка: ' + grade + ' · лучший ранг сохраняется между секторами</em></div>';
-      rewards.append(pass, card);
-      if (charmDrops.length) {
-        charmDrops.forEach(id => {
-          const number = Number(id.replace('charm_', ''));
-          const charm = document.createElement('article');
-          charm.className = 'reward-card reward-charm';
-          charm.innerHTML = '<img src="/assets/game/items/card' + number + '.png" alt="Новый брелок"><div><small>РЕДКАЯ НАХОДКА · БРЕЛОК ПЕРСОНАЖА</small><strong>НОВАЯ ЗАПИСЬ В КОЛЛЕКЦИИ</strong><b>БРЕЛОК ' + String(number).padStart(2,'0') + ' / 06</b><em>Награда выпала случайно и сохранена в личном деле сотрудника.</em></div>';
-          rewards.appendChild(charm);
-        });
-      } else {
-        const missed = document.createElement('article');
-        missed.className = 'reward-card reward-charm reward-charm-missed';
-        missed.innerHTML = '<div><small>КОЛЛЕКЦИОННЫЙ РЕЕСТР</small><strong>БРЕЛОК НЕ ОБНАРУЖЕН</strong><em>В этом прохождении редкая награда не выпала. Условия и шанс изменятся при следующем заходе.</em></div>';
-        rewards.appendChild(missed);
-      }
-      body.appendChild(rewards);
+      this.appendCampaignRewards(body, archive, grade, gradeTier, charmDrops, 'СУБЪЕКТ 01');
+
 
       const cumulative = document.createElement('section');
       cumulative.className = 'campaign-totals';
