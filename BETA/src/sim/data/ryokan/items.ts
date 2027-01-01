@@ -191,7 +191,7 @@ export const RECIPES = [
 ];
 
 export function itemSvgMarkup(id: ItemId, size = 48): string {
-  const it = ITEMS[id];
+  const it = (ITEMS as Partial<Record<ItemId, ItemDef>>)[id];
   if (!it) return '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true">${it.svg}</svg>`;
 }
