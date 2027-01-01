@@ -2700,7 +2700,7 @@ export class ImmersionScene {
       overlay.remove();
       if (zone !== this.state.location) void this.go(zone);
     }));
-    overlay.querySelector('.sh-route-close')?.focus();
+    (overlay.querySelector('.sh-route-close') as HTMLButtonElement | null)?.focus();
   }
 
   private showCampaignRoute() {
@@ -2748,7 +2748,7 @@ export class ImmersionScene {
       if (fromQuiet) { overlay.remove(); this.notify('ТОМ 1 ЗАВЕРШЁН · ОБЩИЙ АРХИВ СОХРАНЁН', 'ok'); return; }
       window.location.href = fromRyokan ? 'sim.html?scene=shanghai' : 'sim.html?scene=quiet';
     });
-    overlay.querySelector('.campaign-route-start')?.focus();
+    (overlay.querySelector('.campaign-route-start') as HTMLButtonElement | null)?.focus();
   }
 
   private showShanghaiRunReport() {
@@ -4253,11 +4253,6 @@ export class ImmersionScene {
 
   private enemyAttackDescription() {
     if (this.spiderInCombat) return 'Дзёрогумо поднимает руки. Между пальцами натягиваются нити.';
-    if (this.sector === 'quiet') {
-      if (this.threatKind === 'light') return 'Тень башни собирает холодное пламя в узкий импульс.';
-      if (this.threatKind === 'sound') return 'Плакальщик набирает воздух из пустой палаты.';
-      return 'Стригой выходит из склепа, не отбрасывая тени.';
-    }
     if (this.sector === 'quiet') {
       if (this.threatKind === 'light') return 'Тень башни собирает холодное пламя в узкий импульс.';
       if (this.threatKind === 'sound') return 'Плакальщик набирает воздух из пустой палаты.';
