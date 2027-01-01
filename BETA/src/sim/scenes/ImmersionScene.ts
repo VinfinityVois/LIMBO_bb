@@ -198,6 +198,8 @@ export class ImmersionScene {
     const combatSub = document.getElementById('combatLocationSub');
     if (combatLabel) combatLabel.textContent = this.sector === 'shanghai' ? 'ШАНХАЙ' : 'РЁКАН';
     if (combatSub) combatSub.textContent = this.sector === 'shanghai' ? 'SH-CL8 · СЕКТОР' : 'RK-01 · СЕКТОР';
+    const combatEyebrow = document.querySelector<HTMLElement>('.combat-top .hud-eyebrow');
+    if (combatEyebrow) combatEyebrow.textContent = 'КОНТАКТ · ' + (this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01');
     if (this.state.completed) {
       this.diving = false;
       document.body.classList.add('sector-finished');
@@ -1136,7 +1138,7 @@ export class ImmersionScene {
     const radar = document.getElementById('radarSignal'); if (radar) radar.textContent = 'СИГНАЛ СТАБИЛЕН';
     if (this.threatKind === 'sound') {
       this.noiseUntil = 0;
-      this.notify('Ты замер. Кидзё потеряла источник шума.', 'ok');
+      this.notify(this.sector === 'shanghai' ? 'Ты замер. Слушатель потерял источник сигнала.' : 'Ты замер. Кидзё потеряла источник шума.', 'ok');
     } else if (Math.random() < .78) {
       simAudio.whisper(this.state.muted);
       this.notify('Ты затаился. Шаги медленно удаляются.', 'ok');
@@ -1856,7 +1858,7 @@ export class ImmersionScene {
     });
     const setSceneArt = () => {
       if (!visual) return;
-      visual.innerHTML = '<div class="inspection-scan" aria-hidden="true"><span></span><i></i><b></b></div><small class="inspection-scan-label">СЛЕДЫ · RK-01</small>';
+      visual.innerHTML = '<div class="inspection-scan" aria-hidden="true"><span></span><i></i><b></b></div><small class="inspection-scan-label">СЛЕДЫ · ' + (this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01') + '</small>';
     };
     const showArea = () => {
       if (hs.id === 'hs_anchor' && this.state.flags.anchor_puzzle_solved) {
@@ -1913,7 +1915,10 @@ export class ImmersionScene {
         });
         if (note) note.textContent = 'Среди следов есть что-то ещё. Каждую находку можно рассмотреть отдельно.';
       } else if (hs.complete) {
-        if (this.state.flags.anchor_puzzle_solved) {
+        if (this.sector === 'shanghai') {
+          addAction('ПРОВЕРИТЬ АРХИВНЫЙ ШЛЮЗ', 'primary', () => this.showShanghaiCorePuzzle(hs));
+          if (note) note.textContent = this.state.flags.sh_archive_uploaded ? 'Пакеты синхронизированы. Цефей готов закрыть кластер.' : 'Для выхода собери пять фрагментов, создай два пакета и подключи их к шлюзу.';
+        } else if (this.state.flags.anchor_puzzle_solved) {
           addAction('ВЫЙТИ ИЗ СЕКТОРА', 'primary', () => this.showEndingChoices());
           if (note) note.textContent = 'Якорь стабилизирован. Теперь можно покинуть сектор.';
         } else {
@@ -1962,7 +1967,7 @@ export class ImmersionScene {
             letter.className = 'note-letter';
             const stamp = document.createElement('div');
             stamp.className = 'note-letter-stamp';
-            stamp.textContent = 'ЗАПИСЬ · RK-01';
+            stamp.textContent = 'ЗАПИСЬ · ' + (this.sector === 'shanghai' ? 'SH-CL8' : 'RK-01');
             const text = document.createElement('p');
             text.textContent = hs.clueText || '';
             letter.append(stamp, text);
@@ -2895,38 +2900,7 @@ export class ImmersionScene {
       next.className = 'inspection-action primary ending-good';
       next.textContent = 'ПРОДОЛЖИТЬ · К КАРТЕ СЕКТОРОВ';
       next.setAttribute('aria-label', 'Открыть карту секторов внутри симуляции');
-      next.addEventListener('click', () => {
-        if (document.getElementById('campaignRouteOverlay')) return;
-        const overlay = document.createElement('section');
-        overlay.id = 'campaignRouteOverlay';
-        overlay.className = 'campaign-route-overlay';
-        overlay.setAttribute('role', 'dialog');
-        overlay.setAttribute('aria-modal', 'true');
-        overlay.innerHTML = `
-          <div class="campaign-route-backdrop" data-route-close></div>
-          <div class="campaign-route-window">
-            <button type="button" class="campaign-route-close" data-route-close aria-label="Закрыть карту">×</button>
-            <div class="campaign-route-kicker">ЦЕФЕЙ · НАВИГАЦИОННЫЙ ПРОТОКОЛ · ТОМ 01</div>
-            <h2>МАРШРУТ ПОГРУЖЕНИЯ</h2>
-            <p>Сектор RK-01 закрыт. Следующая точка маршрута — городской кластер SH-CL8.</p>
-            <div class="campaign-route-cards">
-              <article class="campaign-route-card complete"><span>01 · RK-01</span><b>РЁКАН</b><small>ПРОЙДЕН · АРХИВ СОХРАНЁН</small></article>
-              <div class="campaign-route-connector"></div>
-              <article class="campaign-route-card available"><span>02 · SH-CL8</span><b>ШАНХАЙ</b><small>ДОСТУПЕН · 5 ЛОКАЦИЙ</small></article>
-              <div class="campaign-route-connector locked"></div>
-              <article class="campaign-route-card locked"><span>03 · QP-BRK</span><b>ТИХОЕ МЕСТО</b><small>ЗАБЛОКИРОВАН</small></article>
-            </div>
-            <div class="campaign-route-actions">
-              <button type="button" class="campaign-route-start">ПОГРУЗИТЬСЯ В ШАНХАЙ <i>→</i></button>
-              <button type="button" class="campaign-route-stay" data-route-close>ОСТАТЬСЯ В ОТЧЁТЕ</button>
-            </div>
-          </div>`;
-        document.body.appendChild(overlay);
-        requestAnimationFrame(() => overlay.classList.add('visible'));
-        overlay.querySelectorAll('[data-route-close]').forEach(el => el.addEventListener('click', () => overlay.remove()));
-        overlay.querySelector('.campaign-route-start')?.addEventListener('click', () => { window.location.href = 'sim.html?scene=shanghai'; });
-        overlay.querySelector('.campaign-route-start')?.focus();
-      });
+      next.addEventListener('click', () => this.showCampaignRoute());
       actions.appendChild(next);
       const replay = document.createElement('button');
       replay.type = 'button';
