@@ -2447,6 +2447,78 @@ export class ImmersionScene {
     document.body.classList.add('inspection-open');
   }
 
+  private showQuietEndingChoices() {
+    const required = ['qp_took_water_sample','qp_took_tomb_glyph','qp_took_patient_tag','qp_took_clock_gear','qp_took_lantern_vial','qp_took_medical_record','qp_took_crypt_rubbing','crafted_qp_midnight_key','crafted_qp_memory_vial','qp_midnight_key_loaded','qp_memory_vial_loaded'];
+    const ready = required.every(flag => !!this.state.flags[flag]);
+    const title = document.getElementById('modalTitle');
+    const body = document.getElementById('modalBody');
+    const visual = document.getElementById('modalVisual');
+    const actions = document.getElementById('modalActions');
+    const note = document.getElementById('modalNote');
+    if (title) title.textContent = 'СЕКТОР QP-BRK · ВЫХОД';
+    if (visual) visual.innerHTML = '<div class="ending-core-art" aria-hidden="true"><i></i><b></b><span></span></div>';
+    if (body) {
+      body.innerHTML = '';
+      const intro = document.createElement('p');
+      intro.className = 'inspection-description';
+      intro.textContent = 'Саркофаг открылся. Момент 00:00 восстановлен, но в архиве остался вопрос: что именно удерживало это место в повторяющейся ночи?';
+      body.appendChild(intro);
+      const checklist = document.createElement('ul');
+      checklist.className = 'ending-requirements exit-checklist';
+      const objectives: Array<[string,string]> = [
+        ['Проба озёрной воды получена','qp_took_water_sample'],
+        ['Отпечаток надгробия снят','qp_took_tomb_glyph'],
+        ['Бирка пациента найдена','qp_took_patient_tag'],
+        ['Шестерня башни извлечена','qp_took_clock_gear'],
+        ['Холодное пламя сохранено','qp_took_lantern_vial'],
+        ['История последней ночи найдена','qp_took_medical_record'],
+        ['Отпечаток склепа снят','qp_took_crypt_rubbing'],
+        ['Ключ полуночи собран и подключён','qp_midnight_key_loaded'],
+        ['Сосуд памяти собран и передан','qp_memory_vial_loaded'],
+      ];
+      objectives.forEach(([label,flag]) => {
+        const li = document.createElement('li');
+        const done = !!this.state.flags[flag];
+        li.className = done ? 'met' : 'missing';
+        li.textContent = (done ? '✓  ' : '—  ') + label;
+        checklist.appendChild(li);
+      });
+      body.appendChild(checklist);
+      const reminder = document.createElement('p');
+      reminder.className = 'ending-outcome-copy';
+      reminder.textContent = ready
+        ? 'Семь локаций исследованы, ключ и сосуд переданы. Выбери, что Цефей должен сделать с экспериментом.'
+        : 'Архив не готов к закрытию. Вернись к пропущенным локациям и заверши оба сочетания.';
+      body.appendChild(reminder);
+    }
+    if (actions) {
+      actions.innerHTML = '';
+      const choices: Array<[string,'clear'|'bind'|'break']> = [
+        ['ОСТАНОВИТЬ ПОВТОРЕНИЕ','clear'],
+        ['ОСТАВИТЬ МОМЕНТ ЗАКРЕПЛЁННЫМ','bind'],
+        ['ЗАКРЫТЬ С ПОВРЕЖДЕНИЯМИ','break'],
+      ];
+      choices.forEach(([label,ending]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'inspection-action ' + (ending === 'clear' ? 'primary ending-good' : 'quiet');
+        button.textContent = label;
+        button.disabled = !ready;
+        button.addEventListener('click', () => this.chooseEnding(ending));
+        actions.appendChild(button);
+      });
+      const back = document.createElement('button');
+      back.type = 'button'; back.className = 'inspection-action quiet';
+      back.textContent = 'ОСТАТЬСЯ В СЕКТОРЕ';
+      back.addEventListener('click', () => this.closeModal());
+      actions.appendChild(back);
+    }
+    if (note) note.textContent = 'ЦЕФЕЙ · QP-BRK · ' + (ready ? 'АРХИВ ГОТОВ К ЗАКРЫТИЮ' : 'НЕ ХВАТАЕТ АРТЕФАКТОВ');
+    const modal = document.getElementById('simModal');
+    if (modal) { modal.hidden = false; modal.classList.add('open'); }
+    document.body.classList.add('inspection-open');
+  }
+
   private showEndingChoices() {
     if (this.sector === 'shanghai') { this.showShanghaiEndingChoices(); return; }
     if (this.sector === 'quiet') { this.showQuietEndingChoices(); return; }
@@ -3195,8 +3267,62 @@ export class ImmersionScene {
     document.body.classList.add('inspection-open', 'sector-finished');
   }
 
+  private chooseQuietEnding(ending: 'clear'|'bind'|'break') {
+    if (this.state.completed) return;
+    const required = ['qp_took_water_sample','qp_took_tomb_glyph','qp_took_patient_tag','qp_took_clock_gear','qp_took_lantern_vial','qp_took_medical_record','qp_took_crypt_rubbing','crafted_qp_midnight_key','crafted_qp_memory_vial','qp_midnight_key_loaded','qp_memory_vial_loaded'];
+    if (!required.every(flag => !!this.state.flags[flag])) {
+      this.notify('Выход заблокирован: исследуй семь локаций и передай ключ полуночи и сосуд памяти.', 'warn');
+      return;
+    }
+    this.state.completed = true;
+    this.state.ending = ending;
+    this.state.flags.qp_ending_clear = ending === 'clear';
+    this.state.flags.qp_ending_bound = ending === 'bind';
+    this.state.flags.qp_ending_broken = ending === 'break';
+    if (ending === 'clear') {
+      this.state.sanity = Math.min(100,this.state.sanity+18);
+      this.state.flags.qp_loop_stopped = true;
+    } else if (ending === 'bind') {
+      this.state.sanity = Math.max(1,this.state.sanity-12);
+      this.state.flags.qp_moment_bound = true;
+    } else {
+      this.state.health = Math.max(1,this.state.health-12);
+      this.state.flags.qp_archive_damaged = true;
+    }
+    this.diving = true;
+    this.stopRuntimeForExit();
+    document.getElementById('threatOverlay')?.classList.remove('open');
+    document.getElementById('combatScreen')?.classList.remove('open');
+    document.getElementById('spiderDialogue')?.remove();
+    document.getElementById('sceneCreature')?.remove();
+    document.body.classList.remove('threat-active','combat-active','threat-kind-light','threat-kind-sound','threat-kind-dweller');
+    simAudio.stopAmbient();
+    this.persistState();
+    try {
+      localStorage.setItem('limbo_scene_progress_done_3','1');
+      localStorage.setItem('limbo_scene_progress',String(Math.max(3,Number(localStorage.getItem('limbo_scene_progress')||0))));
+      localStorage.setItem('limbo_pass_QP03','1');
+      window.dispatchEvent(new CustomEvent('limbo:progress'));
+    } catch { /* local sector save remains authoritative */ }
+    simAudio.complete(this.state.muted);
+    this.closeModal();
+    this.renderInv();
+    this.renderVitals();
+    const copy = ending === 'clear'
+      ? 'Повторение остановлено. Архив QP-BRK сохранён, время снова движется.'
+      : ending === 'bind'
+        ? 'Момент закреплён. Полночь осталась внутри архива и продолжает отвечать.'
+        : 'Архив закрыт с повреждениями. Часть воспоминаний рассыпалась в воде.';
+    this.notify('ВЫХОД ИЗ СЕКТОРА · ' + copy,'ok');
+    this.showSense('◇','Эксперимент QP-BRK завершён. Данные переданы Цефею.',ending !== 'clear');
+    this.stage.classList.add('sector-exit');
+    document.body.classList.add('sector-finished','sector-exit-active');
+    this.showRunReport();
+  }
+
   private chooseEnding(ending: 'clear'|'bind'|'break') {
     if (this.sector === 'shanghai') { this.chooseShanghaiEnding(ending); return; }
+    if (this.sector === 'quiet') { this.chooseQuietEnding(ending); return; }
     if(this.state.completed)return;
     if (!this.state.flags.anchor_puzzle_solved) { this.notify('Выход заблокирован: сначала стабилизируй якорь.', 'warn'); return; }
     this.state.completed = true;
