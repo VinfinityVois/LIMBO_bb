@@ -1433,7 +1433,7 @@ export class ImmersionScene {
 
   private itemAsset(id: ItemId): string {
     if (id.startsWith('sh_')) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(itemSvgMarkup(id, 64));
-    const files: Record<ItemId, string> = {
+    const files: Partial<Record<ItemId, string>> = {
       paper_lantern_shard: 'lantern_shard', mirror_shard: 'mirror_shard', mirror_shard_before_fire: 'mirror_shard', mirror_shard_after_fire: 'mirror_shard', mirror_lens: 'mirror_shard', wet_key_half: 'key_half_1', wet_key_other: 'key_half_2',
       ryokan_key: 'key', kokeshi_note: 'letter', silk_thread: 'rope', matchbox: 'matches',
       medicinal_herbs: 'herbs', copper_bell: 'bell', herbal_poultice: 'bandage',
@@ -2392,6 +2392,210 @@ export class ImmersionScene {
     const modal = document.getElementById('simModal');
     if (modal) { modal.hidden = false; modal.classList.add('open'); }
     document.body.classList.add('inspection-open');
+  }
+
+  private showCampaignRoute() {
+    if (document.getElementById('campaignRouteOverlay')) return;
+    const fromShanghai = this.sector === 'shanghai';
+    const overlay = document.createElement('section');
+    overlay.id = 'campaignRouteOverlay';
+    overlay.className = 'campaign-route-overlay';
+    overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
+    const quietAvailable = fromShanghai;
+    overlay.innerHTML = `
+      <div class="campaign-route-backdrop" data-route-close></div>
+      <div class="campaign-route-window">
+        <button type="button" class="campaign-route-close" data-route-close aria-label="Закрыть карту">×</button>
+        <div class="campaign-route-kicker">ЦЕФЕЙ · НАВИГАЦИОННЫЙ ПРОТОКОЛ · ТОМ 01</div>
+        <h2>МАРШРУТ ПОГРУЖЕНИЯ</h2>
+        <p>${fromShanghai ? 'Сектор SH-CL8 закрыт. Следующая точка кампании — QP-BRK.' : 'Сектор RK-01 закрыт. Следующая точка маршрута — городской кластер SH-CL8.'}</p>
+        <div class="campaign-route-cards">
+          <article class="campaign-route-card complete"><span>01 · RK-01</span><b>РЁКАН</b><small>ПРОЙДЕН · АРХИВ СОХРАНЁН</small></article>
+          <div class="campaign-route-connector"></div>
+          <article class="campaign-route-card ${fromShanghai ? 'complete' : 'available'}"><span>02 · SH-CL8</span><b>ШАНХАЙ</b><small>${fromShanghai ? 'ПРОЙДЕН · 5 ЛОКАЦИЙ' : 'ДОСТУПЕН · 5 ЛОКАЦИЙ'}</small></article>
+          <div class="campaign-route-connector ${fromShanghai ? '' : 'locked'}"></div>
+          <article class="campaign-route-card ${quietAvailable ? 'available' : 'locked'}"><span>03 · QP-BRK</span><b>ТИХОЕ МЕСТО</b><small>${quietAvailable ? 'ДОСТУПЕН' : 'ЗАБЛОКИРОВАН'}</small></article>
+        </div>
+        <div class="campaign-route-actions">
+          <button type="button" class="campaign-route-start">${fromShanghai ? 'ПЕРЕЙТИ К ТИХОМУ МЕСТУ' : 'ПОГРУЗИТЬСЯ В ШАНХАЙ'} <i>→</i></button>
+          <button type="button" class="campaign-route-stay" data-route-close>ОСТАТЬСЯ В ОТЧЁТЕ</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => overlay.classList.add('visible'));
+    overlay.querySelectorAll('[data-route-close]').forEach(node => node.addEventListener('click', () => overlay.remove()));
+    overlay.querySelector('.campaign-route-start')?.addEventListener('click', () => {
+      window.location.href = fromShanghai ? 'scene-quiet.html' : 'sim.html?scene=shanghai';
+    });
+    overlay.querySelector('.campaign-route-start')?.focus();
+  }
+
+  private showShanghaiRunReport() {
+    this.ensureInterfaceWindows();
+    const modal = document.getElementById('simModal');
+    const title = document.getElementById('modalTitle');
+    const body = document.getElementById('modalBody');
+    const visual = document.getElementById('modalVisual');
+    const actions = document.getElementById('modalActions');
+    const note = document.getElementById('modalNote');
+    if (modal && modal.parentElement !== document.body) document.body.appendChild(modal);
+
+    const sectorItems: ItemId[] = [
+      'sh_memory_shard','sh_root_sample','sh_signal_fragment','sh_transit_key',
+      'sh_witness_record','sh_access_token','sh_archive_core',
+    ];
+    const collected = sectorItems.filter(id =>
+      !!this.state.flags['collected_' + id] || !!this.state.flags['crafted_' + id] ||
+      this.state.inventory.includes(id) || this.state.droppedItems.some(item => item.id === id)
+    );
+    const used = sectorItems.filter(id => !!this.state.flags['used_' + id]);
+    const clueLabels: Record<string,string> = {
+      sh_clue_dead_terminal: 'Сигнал ушёл ниже уровня улиц',
+      sh_clue_greenhouse: 'Биометрический контур',
+      sh_clue_carriage: 'Последняя запись линии 08',
+    };
+    const clues = Object.keys(clueLabels).filter(key => !!this.state.flags[key]);
+    const score = Math.max(0, Math.min(100, Math.round(
+      45 * collected.filter(id => ['sh_memory_shard','sh_root_sample','sh_signal_fragment','sh_transit_key','sh_witness_record'].includes(id)).length / 5 +
+      15 * used.length / 2 +
+      15 * clues.length / Math.max(1,Object.keys(clueLabels).length) +
+      10 * this.state.visited.length / this.locationOrder.length +
+      10 * this.state.health / 100 +
+      5 * (this.state.ending === 'clear' ? 1 : this.state.ending === 'bind' ? .7 : .4)
+    )));
+    const grade = score >= 95 ? 'S' : score >= 88 ? 'A' : score >= 76 ? 'B' : score >= 62 ? 'C' : score >= 48 ? 'D' : score >= 34 ? 'E' : 'F';
+    const gradeArt = ({F:'F.png',E:'Е.png',D:'D.png',C:'С.png',B:'В.png',A:'А.png',S:'S.png'} as Record<string,string>)[grade];
+    if (title) title.textContent = 'ЦЕФЕЙ · ИТОГИ СЕКТОРА SH-CL8';
+    if (visual) visual.innerHTML = '<div class="report-grade-emblem"><img src="/assets/game/items/' + gradeArt + '" alt="Оценка ' + grade + '"><span>ОЦЕНКА · ' + grade + '</span></div>';
+    if (body) {
+      body.innerHTML = '';
+      const intro = document.createElement('p');
+      intro.className = 'inspection-description';
+      intro.textContent = 'Кластер 08 закрыт. Цефей зафиксировал исследованные локации, найденные предметы, применённые компоненты и состояние нейро-моста.';
+      body.appendChild(intro);
+
+      const rating = document.createElement('section');
+      rating.className = 'sector-rating';
+      rating.innerHTML = '<span>ОЦЕНКА ПРОХОЖДЕНИЯ</span><strong>' + grade + '</strong><b>' + score + ' / 100</b><small>Пять локаций · предметы · подсказки · состояние оператора</small>';
+      body.appendChild(rating);
+
+      const summary = document.createElement('section');
+      summary.className = 'campaign-totals';
+      summary.innerHTML =
+        '<div><small>ЛОКАЦИЙ ПОСЕЩЕНО</small><strong>' + this.state.visited.length + ' / 5</strong></div>' +
+        '<div><small>ПРЕДМЕТОВ НАЙДЕНО</small><strong>' + collected.length + ' / ' + sectorItems.length + '</strong></div>' +
+        '<div><small>ПРЕДМЕТОВ ПРИМЕНЕНО</small><strong>' + used.length + '</strong></div>' +
+        '<div><small>ПОДСКАЗОК</small><strong>' + clues.length + ' / ' + Object.keys(clueLabels).length + '</strong></div>' +
+        '<div><small>ЗДОРОВЬЕ</small><strong>' + this.state.health + '</strong></div>' +
+        '<div><small>РАССУДОК</small><strong>' + this.state.sanity + '</strong></div>';
+      body.appendChild(summary);
+
+      const gallery = document.createElement('div');
+      gallery.className = 'ending-item-gallery';
+      sectorItems.forEach(id => {
+        const found = collected.includes(id);
+        const card = document.createElement('div');
+        card.className = 'ending-item-card ' + (found ? 'found' : 'missing');
+        const img = document.createElement('img'); img.src = this.itemAsset(id); img.alt = '';
+        const name = document.createElement('strong'); name.textContent = ITEMS[id].name;
+        const status = document.createElement('small');
+        status.textContent = used.includes(id) ? 'ИСПОЛЬЗОВАНО' : found ? 'НАЙДЕНО' : 'НЕ НАЙДЕНО';
+        card.append(img,name,status); gallery.appendChild(card);
+      });
+      body.appendChild(gallery);
+
+      const lore = document.createElement('ul');
+      lore.className = 'ending-requirements report-details';
+      const clueLine = document.createElement('li');
+      clueLine.textContent = 'ПОДСКАЗКИ: ' + (clues.length ? clues.map(key => clueLabels[key]).join(' · ') : 'не обнаружены') + ' (' + clues.length + '/' + Object.keys(clueLabels).length + ')';
+      lore.appendChild(clueLine);
+      const encounterNames = ['light','sound','dweller'].filter(kind => !!this.state.flags['encounter_' + kind])
+        .map(kind => ({light:'Световой фантом',sound:'Слушатель',dweller:'Обитатель разлома'} as Record<string,string>)[kind]);
+      const encounterLine = document.createElement('li');
+      encounterLine.textContent = 'КОНТАКТЫ: ' + (encounterNames.join(' · ') || 'не зафиксированы');
+      lore.appendChild(encounterLine);
+      const injuries = document.createElement('li');
+      injuries.textContent = 'ПОВРЕЖДЕНИЯ: ' + (this.state.injuries.length ? this.state.injuries.join(', ') : 'не зафиксированы');
+      lore.appendChild(injuries);
+      body.appendChild(lore);
+
+      const memoryHeading = document.createElement('h3');
+      memoryHeading.className = 'ending-memory-heading';
+      memoryHeading.textContent = 'ЗАПОМНЕННЫЕ МЫСЛИ И НАБЛЮДЕНИЯ';
+      body.appendChild(memoryHeading);
+      const memories = document.createElement('ul');
+      memories.className = 'ending-requirements ending-memory-list';
+      (this.state.memories || []).forEach(value => { const li=document.createElement('li'); li.textContent=value; memories.appendChild(li); });
+      if (!memories.children.length) { const li=document.createElement('li'); li.textContent='В памяти не осталось отдельных записей.'; memories.appendChild(li); }
+      body.appendChild(memories);
+
+      const outcome = document.createElement('p');
+      outcome.className = 'ending-outcome-copy';
+      outcome.textContent = this.state.ending === 'clear'
+        ? 'Итог: сигнал очищен. Пять секторов кластера синхронизированы.'
+        : this.state.ending === 'bind'
+          ? 'Итог: связь закреплена. За пределами кластера остался неизвестный ответ.'
+          : 'Итог: канал закрыт с повреждениями. Часть данных потеряна.';
+      body.appendChild(outcome);
+    }
+    if (actions) {
+      actions.innerHTML = '';
+      const next = document.createElement('button');
+      next.type = 'button'; next.className = 'inspection-action primary ending-good';
+      next.textContent = 'ПРОДОЛЖИТЬ · К СЛЕДУЮЩЕМУ СЕКТОРУ';
+      next.addEventListener('click', () => this.showCampaignRoute());
+      actions.appendChild(next);
+      const replay = document.createElement('button');
+      replay.type = 'button'; replay.className = 'inspection-action quiet report-replay';
+      replay.textContent = 'ПЕРЕИГРАТЬ СЕКТОР';
+      replay.addEventListener('click', () => this.showSystemConfirm('reset'));
+      actions.appendChild(replay);
+      const exit = document.createElement('button');
+      exit.type = 'button'; exit.className = 'inspection-action quiet';
+      exit.textContent = 'ВЫЙТИ ИЗ СИМУЛЯЦИИ';
+      exit.addEventListener('click', () => this.showSystemConfirm('exit'));
+      actions.appendChild(exit);
+    }
+    if (note) note.textContent = 'Сохранение SH-CL8 отделено от Рёкана. Повторное прохождение обновит только этот сектор.';
+    if (modal) {
+      modal.hidden = false;
+      modal.setAttribute('aria-hidden','false');
+      modal.classList.add('report-mode','open');
+      modal.style.setProperty('box-sizing','border-box','important');
+      modal.style.setProperty('display','flex','important');
+      modal.style.setProperty('visibility','visible','important');
+      modal.style.setProperty('opacity','1','important');
+      modal.style.setProperty('pointer-events','auto','important');
+      modal.style.setProperty('position','fixed','important');
+      modal.style.setProperty('inset','0','important');
+      modal.style.setProperty('z-index','22000','important');
+      modal.style.setProperty('align-items','center','important');
+      modal.style.setProperty('justify-content','center','important');
+      const panel = modal.querySelector<HTMLElement>('.sim-modal-panel');
+      if (panel) {
+        panel.style.setProperty('box-sizing','border-box','important');
+        panel.style.setProperty('position','relative','important');
+        panel.style.setProperty('display','flex','important');
+        panel.style.setProperty('flex','0 1 1040px','important');
+        panel.style.setProperty('margin','auto','important');
+        panel.style.setProperty('min-width','0','important');
+        panel.style.setProperty('flex-direction','column','important');
+        panel.style.setProperty('width','min(1040px, 96vw)','important');
+        panel.style.setProperty('max-width','1040px','important');
+        panel.style.setProperty('max-height','94vh','important');
+        panel.style.setProperty('overflow','hidden','important');
+      }
+      const row = modal.querySelector<HTMLElement>('.smp-body-row');
+      if (row) {
+        row.style.setProperty('display','flex','important');
+        row.style.setProperty('flex-direction','column','important');
+        row.style.setProperty('flex','1 1 auto','important');
+        row.style.setProperty('min-height','0','important');
+        row.style.setProperty('overflow','auto','important');
+      }
+    }
+    document.body.classList.add('inspection-open','sector-finished');
   }
 
   private showRunReport() {
