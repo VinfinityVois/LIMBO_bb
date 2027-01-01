@@ -8,9 +8,8 @@ import {
   type LocationId,
   type ItemId,
 } from '../state/GameState';
-import { LOCATIONS, LOCATION_ORDER } from '../data/ryokan/locations';
-import { hotspotsFor, type HotspotDef } from '../data/ryokan/hotspots';
-import { ITEMS, RECIPES, itemSvgMarkup } from '../data/ryokan/items';
+import { LOCATIONS, LOCATION_ORDER_BY_SECTOR, hotspotsFor, ITEMS, RECIPES, itemSvgMarkup } from '../data/sectors';
+import type { HotspotDef } from '../data/ryokan/hotspots';
 import { ParallaxRenderer } from '../systems/Parallax';
 import { simAudio } from '../audio/SimAudio';
 import { loadCampaignArchive, recordCampaignSector } from '../state/CampaignProgress';
@@ -26,7 +25,13 @@ function actionsFor(hs: HotspotDef, state: GameState): string[] {
   return a;
 }
 
+export type ImmersionSector = 'ryokan' | 'shanghai';
+
 export class ImmersionScene {
+  readonly sector: ImmersionSector;
+  readonly saveKey: string;
+  readonly initialLocation: LocationId;
+  readonly locationOrder: LocationId[];
   state: GameState;
   parallax: ParallaxRenderer;
   stage: HTMLElement;
@@ -89,16 +94,22 @@ export class ImmersionScene {
   private lastSanityExposureAt = Date.now();
   private sanityExposureTimer = 0 as ReturnType<typeof setInterval> | number;
 
-  constructor() {
+  constructor(sector: ImmersionSector = 'ryokan') {
     simAudio.setLocked(true);
-    this.state = loadState();
-    // Migrate progress from the earlier anchor interaction so existing saves do not become stuck.
-    if (this.state.flags.anchor_warned) this.state.flags.anchor_step_bell = true;
-    if (this.state.flags.anchor_warded) this.state.flags.anchor_step_charm = true;
-    if (this.state.flags.anchor_lit) this.state.flags.anchor_step_lantern = true;
-    if (this.state.flags.anchor_step_bell && this.state.flags.anchor_step_charm && this.state.flags.anchor_step_lantern) this.state.flags.anchor_puzzle_solved = true;
-    if (this.state.flags.anchor_puzzle_solved) this.state.flags.anchor_exit_unlocked = true;
-    saveState(this.state);
+    this.sector = sector;
+    this.saveKey = sector === 'shanghai' ? 'limbo_sim_shanghai_full_v1' : 'limbo_sim_ryokan_v1';
+    this.initialLocation = sector === 'shanghai' ? 'sh_ruins' : 'gate';
+    this.locationOrder = LOCATION_ORDER_BY_SECTOR[sector];
+    this.state = loadState(this.saveKey, this.initialLocation);
+    // Ryokan-only migration: never apply its anchor flags to another sector.
+    if (sector === 'ryokan') {
+      if (this.state.flags.anchor_warned) this.state.flags.anchor_step_bell = true;
+      if (this.state.flags.anchor_warded) this.state.flags.anchor_step_charm = true;
+      if (this.state.flags.anchor_lit) this.state.flags.anchor_step_lantern = true;
+      if (this.state.flags.anchor_step_bell && this.state.flags.anchor_step_charm && this.state.flags.anchor_step_lantern) this.state.flags.anchor_puzzle_solved = true;
+      if (this.state.flags.anchor_puzzle_solved) this.state.flags.anchor_exit_unlocked = true;
+    }
+    this.persistState();
     this.maskWorn = this.state.maskWorn === true;
     document.body.classList.toggle('mask-worn', this.maskWorn);
     this.stage = document.getElementById('simStage')!;
@@ -155,6 +166,8 @@ export class ImmersionScene {
     });
   }
 
+  private persistState() { saveState(this.state, this.saveKey); }
+
   async start() {
     this.ensureInterfaceWindows();
     this.bindChrome();
@@ -196,7 +209,7 @@ export class ImmersionScene {
     simAudio.startAtmosphere(this.state.muted, LOCATIONS[this.state.location].ambient);
     this.startSanityDistortions();
     this.pulseMatrix('ok');
-    this.notify('Ты внутри сектора · Рёкан', 'ok');
+    this.notify('Ты внутри сектора · ' + (this.sector === 'shanghai' ? 'Шанхай' : 'Рёкан'), 'ok');
     this.scheduleEvents();
     this.startMatrixStreams();
     this.startInterfaceWatchdog();
@@ -215,7 +228,7 @@ export class ImmersionScene {
       const reboot = document.body.classList.contains('system-reboot');
       overlay.dataset.mode = reboot ? 'reboot' : 'initial';
       const title = overlay.querySelector<HTMLElement>('.dive-title');
-      if (title) title.textContent = reboot ? 'ПЕРЕЗАПУСК СЕКТОРА' : 'ПОГРУЖЕНИЕ';
+      if (title) title.textContent = reboot ? 'ПЕРЕЗАПУСК СЕКТОРА' : (this.sector === 'shanghai' ? 'ПОГРУЖЕНИЕ · SH-CL8' : 'ПОГРУЖЕНИЕ');
       overlay.querySelector('.dive-module-stack')?.remove();
       const moduleStack = document.createElement('div');
       moduleStack.className = 'dive-module-stack';
@@ -235,7 +248,7 @@ export class ImmersionScene {
       ] : [
         { t: 'ЦЕФЕЙ · HANDSHAKE', c: 'dim' },
         { t: 'НЕЙРО-МОСТ · ОТКРЫТИЕ КАНАЛА', c: '' },
-        { t: 'СЕКТОР RK-01 · РЁКАН', c: 'cyan' },
+        { t: this.sector === 'shanghai' ? 'СЕКТОР SH-CL8 · ШАНХАЙ' : 'СЕКТОР RK-01 · РЁКАН', c: 'cyan' },
         { t: 'СОМАТИЧЕСКИЙ ШЛЮЗ · СИНХР…', c: '' },
         { t: 'ПОГРУЖЕНИЕ', c: 'hi' },
       ];
@@ -314,14 +327,14 @@ export class ImmersionScene {
             const candidate = this.state.selected && this.state.inventory.includes(this.state.selected)
               ? this.state.selected
               : this.state.inventory.find(id => ['herbal_poultice','warding_charm','ember_lantern','stitched_mask'].includes(id)) || this.state.inventory[0];
-            if (candidate) { this.state.selected = candidate; saveState(this.state); this.useSelectedItem(); }
+            if (candidate) { this.state.selected = candidate; this.persistState(); this.useSelectedItem(); }
             else this.notify('Инвентарь пока пуст. Сначала найди предмет.', 'info');
           } else if (action === 'inspect') {
             const candidate = this.state.selected && this.state.inventory.includes(this.state.selected) ? this.state.selected : this.state.inventory[0];
-            if (candidate) { this.state.selected = candidate; saveState(this.state); this.openItemExam(candidate); }
+            if (candidate) { this.state.selected = candidate; this.persistState(); this.openItemExam(candidate); }
             else this.notify('Пока нечего изучать. Найди первую находку.', 'info');
           } else if (action === 'lantern') {
-            if (hasLantern) { this.state.selected = 'ember_lantern'; saveState(this.state); this.useSelectedItem(); }
+            if (hasLantern) { this.state.selected = 'ember_lantern'; this.persistState(); this.useSelectedItem(); }
             else this.notify('Фонарь ещё не найден. Это действие станет доступно после находки.', 'info');
           }
           resolve();
@@ -671,7 +684,7 @@ export class ImmersionScene {
         // more reliable here than reload(): it guarantees a fresh scene document
         // and prevents the completed report from being restored from stale state.
         try {
-          resetSim();
+          resetSim(this.saveKey, this.initialLocation);
         } catch (error) {
           console.error('[LIMBO] Не удалось очистить сохранение сектора перед повтором:', error);
           sessionStorage.removeItem('limbo-sector-reboot');
@@ -815,7 +828,7 @@ export class ImmersionScene {
     } else {
       this.showSense('◉', 'Долгое пребывание в комнате стирает чувство реальности. Рассудок −' + loss + '.', true);
     }
-    saveState(this.state);
+    this.persistState();
     this.renderVitals();
   }
 
@@ -828,7 +841,7 @@ export class ImmersionScene {
         this.state.health = Math.max(0, this.state.health - 8);
         this.notify('Рассудок исчез. Тело больше не различает реальность.', 'warn');
         this.renderVitals();
-        saveState(this.state);
+        this.persistState();
         if (this.state.health <= 0) return;
       } else this.sanityCollapseTick = 0;
       if (this.tickSpiderPresence()) return;
@@ -876,7 +889,7 @@ export class ImmersionScene {
         else if (roll < .72) { simAudio.creak(this.state.muted); this.showSense('⌁','Где-то вдалеке скрип…',false); }
         else { simAudio.whisper(this.state.muted); this.showSense('◉','Похоже, кто-то наблюдает…',true); this.state.sanity = Math.max(0,this.state.sanity-1); }
       }
-      saveState(this.state); this.renderVitals();
+      this.persistState(); this.renderVitals();
     }, 5000);
   }
 
@@ -915,7 +928,7 @@ export class ImmersionScene {
     ];
     this.spiderStage = stage;
     this.state.flags['spider_seen_' + stage] = true;
-    saveState(this.state);
+    this.persistState();
     document.getElementById('spiderPresence')?.remove();
     const figure = document.createElement('div');
     figure.id = 'spiderPresence'; figure.className = 'spider-presence spider-presence-' + stage;
@@ -957,7 +970,7 @@ export class ImmersionScene {
         this.state.health=Math.max(1,this.state.health-(7+anger*2));
         this.state.flags.spider_anger_timeout_3 = true;
         this.notify('Дзёрогумо решила за тебя. Нити рвутся с потолка — она нападает. −' + (12+anger*2) + ' рассудка.','warn');
-        this.closeSpiderBeat(); this.spiderInCombat=true; saveState(this.state); this.renderVitals(); this.startCombat();
+        this.closeSpiderBeat(); this.spiderInCombat=true; this.persistState(); this.renderVitals(); this.startCombat();
       } else this.chooseSpider('timeout');
     },deadline);
     simAudio.whisper(this.state.muted);
@@ -1001,7 +1014,7 @@ export class ImmersionScene {
         this.state.flags.spider_anger_hand=true;
         const risk=Math.min(.78,(this.state.sanity<30?.48:this.state.sanity<55?.31:.16)+(this.maskWorn?.12:0)+(this.state.inventory.includes('black_seed')?.12:0));
         this.state.flags.spider_hand_taken=true;
-        if(Math.random()<risk){this.state.health=0;this.state.sanity=0;this.notify('«Я выведу тебя», — шепчет она. Пальцы смыкаются с другой стороны кожи.','warn');saveState(this.state);this.renderVitals();this.checkDefeat();return;}
+        if(Math.random()<risk){this.state.health=0;this.state.sanity=0;this.notify('«Я выведу тебя», — шепчет она. Пальцы смыкаются с другой стороны кожи.','warn');this.persistState();this.renderVitals();this.checkDefeat();return;}
         this.state.sanity=Math.max(0,this.state.sanity-22);this.notify('Она отпустила тебя. На ладони осталась чёрная нить под кожей.','warn');this.spiderStage=3;this.spiderNextAt=Date.now()+12000;
       } else {this.state.flags.spider_anger_hand=true;this.state.sanity=Math.max(0,this.state.sanity-7);this.spiderStage=3;this.spiderNextAt=Date.now()+10000;this.notify('Тень рвётся к тебе. Теперь она больше не скрывается.','warn');}
     } else {
@@ -1011,11 +1024,11 @@ export class ImmersionScene {
         else{this.state.health=Math.max(1,this.state.health-24);this.spiderStage=3;this.spiderNextAt=Date.now()+18000;this.notify('Она догнала тебя у поворота. Теперь придётся драться.','warn');}
       } else if(action==='surrender'){
         const risk=Math.min(.88,(this.state.sanity<30?.72:this.state.sanity<55?.54:.32)+(this.maskWorn?.1:0));
-        if(Math.random()<risk){this.state.health=0;this.state.sanity=0;this.notify('Она обещает вывести тебя. За дверью нет коридора — только натянутые нити.','warn');saveState(this.state);this.renderVitals();this.checkDefeat();return;}
+        if(Math.random()<risk){this.state.health=0;this.state.sanity=0;this.notify('Она обещает вывести тебя. За дверью нет коридора — только натянутые нити.','warn');this.persistState();this.renderVitals();this.checkDefeat();return;}
         this.state.health=Math.max(1,this.state.health-16);this.state.sanity=Math.max(0,this.state.sanity-18);this.spiderInCombat=true;this.notify('Ты вырвал руку, но нити уже держат запястье.','warn');this.startCombat();return;
       }
     }
-    saveState(this.state);this.renderVitals();this.renderInv();
+    this.persistState();this.renderVitals();this.renderInv();
   }
 
   private startWorldClock() {
@@ -1051,7 +1064,7 @@ export class ImmersionScene {
     this.updateAwareness(2); this.state.sanity = Math.max(0,this.state.sanity-5);
     this.state.flags['encounter_' + kind] = true;
     this.state.flags['encounter_' + kind + '_yokai'] = true;
-    saveState(this.state); this.renderVitals();
+    this.persistState(); this.renderVitals();
     if (kind === 'light') simAudio.monsterBlind(this.state.muted);
     else if (kind === 'sound') simAudio.monsterListener(this.state.muted);
     else simAudio.monsterDweller(this.state.muted);
@@ -1095,7 +1108,7 @@ export class ImmersionScene {
       this.state.health = Math.max(0, this.state.health - 9);
       this.state.sanity = Math.max(0, this.state.sanity - 7);
     }
-    saveState(this.state);this.renderVitals();
+    this.persistState();this.renderVitals();
   }
 
   private spawnInspectBurst(x: number, y: number) {
@@ -1205,7 +1218,7 @@ export class ImmersionScene {
     this.state.memories = this.state.memories || [];
     if (this.state.memories.includes(value)) return;
     this.state.memories.push(value); if (this.state.memories.length > 80) this.state.memories = this.state.memories.slice(-80);
-    saveState(this.state); this.renderThoughtJournal();
+    this.persistState(); this.renderThoughtJournal();
   }
 
   private ensureThoughtJournal() {
@@ -1433,7 +1446,7 @@ export class ImmersionScene {
         this.state.droppedItems=this.state.droppedItems.filter(x=>x!==drop);
         this.state.inventory.push(drop.id); this.state.flags['collected_'+drop.id]=true;
         this.applyDangerousPickup(drop.id);
-        saveState(this.state); this.renderDroppedItems(); this.renderInv();
+        this.persistState(); this.renderDroppedItems(); this.renderInv();
         if (drop.id !== 'black_seed' && drop.id !== 'stitched_mask') this.notify('Поднято: '+def.name,'ok');
         simAudio.take(this.state.muted);
       });
@@ -1459,7 +1472,7 @@ export class ImmersionScene {
     { const at=this.state.inventory.indexOf(id); if(at>=0)this.state.inventory.splice(at,1); }
     if(this.state.selected===id)this.state.selected=null;
     this.state.droppedItems.push({id,location:this.state.location,x,y});
-    this.state.flags['dropped_'+id]=true; saveState(this.state);
+    this.state.flags['dropped_'+id]=true; this.persistState();
     this.renderInv(); this.renderDroppedItems();
     this.notify('Оставлено на месте: '+ITEMS[id].name+'. Можно вернуться и подобрать.','info');
   }
@@ -1472,7 +1485,7 @@ export class ImmersionScene {
       this.state.flags.clue_echo_answered=true;
       this.notify('Эхо возвращается тремя ударами. Где-то в доме есть ответ на этот ритм.','ok');
     }
-    saveState(this.state);
+    this.persistState();
   }
 
   private buildHotspots() {
@@ -1518,7 +1531,7 @@ export class ImmersionScene {
         this.showHover(hs, b);
       });
       b.addEventListener('mouseleave', () => this.hideHover());
-      b.addEventListener('contextmenu',(e)=>{if(hs.id==='hs_rain_gutter'){e.preventDefault();this.state.flags.clue_rain_rhythm=true;saveState(this.state);this.notify('Три коротких удара и один длинный. Эхо повторяет рисунок желоба.','ok');this.echo();}});
+      b.addEventListener('contextmenu',(e)=>{if(hs.id==='hs_rain_gutter'){e.preventDefault();this.state.flags.clue_rain_rhythm=true;this.persistState();this.notify('Три коротких удара и один длинный. Эхо повторяет рисунок желоба.','ok');this.echo();}});
       b.addEventListener('dragover',(e)=>{if(Array.from(e.dataTransfer?.types || []).includes('text/limbo-item')){e.preventDefault();b.classList.add('drop-target');}});
       b.addEventListener('dragleave',()=>b.classList.remove('drop-target'));
       b.addEventListener('drop',(e)=>{
@@ -1593,7 +1606,7 @@ export class ImmersionScene {
       this.noiseEncounterPending = true;
       this.noiseEncounterExpiresAt = this.noiseUntil;
       if (!this.state.visited.includes(to)) this.state.visited.push(to);
-      saveState(this.state);
+      this.persistState();
       this.stage.classList.add('fade');
       const flash = document.getElementById('revealFlash');
       if (flash) {
@@ -1626,7 +1639,7 @@ export class ImmersionScene {
     simAudio.click(this.state.muted);
     this.state.flags['inspected_' + hs.id] = true;
     this.state.flags['examined_' + hs.id] = true;
-    saveState(this.state);
+    this.persistState();
     if (hs.complete && !this.state.selected) {
       if (this.state.flags.anchor_puzzle_solved) {
         this.showEndingChoices();
@@ -1648,7 +1661,7 @@ export class ImmersionScene {
         { id: 'ember_lantern', flag: 'anchor_step_lantern', thought: 'Свет замыкает последовательность. Якорь больше не зовёт — он отвечает.' },
       ];
       const next = sequence.find(step => !this.state.flags[step.flag]);
-      if (!next) { this.state.selected = null; saveState(this.state); this.showEndingChoices(); return; }
+      if (!next) { this.state.selected = null; this.persistState(); this.showEndingChoices(); return; }
       if (selected !== next.id) {
         this.notify('Якорь не принимает этот предмет. Порядок важен: звук → защита → свет.', 'warn');
         return;
@@ -1666,7 +1679,7 @@ export class ImmersionScene {
         this.notify('ЯКОРЬ СТАБИЛИЗИРОВАН · ВЫХОД ОТКРЫТ', 'ok');
         // Exit is a hard audio boundary: do not play completion or ambient cues after closure.
       } else this.notify('Элемент принят. Якорь ждёт следующий сигнал.', 'ok');
-      saveState(this.state);
+      this.persistState();
       this.renderInv(); this.renderVitals();
       if (solved) this.showEndingChoices();
       else { this.openModal(hs); this.showAnchorPuzzle(hs); }
@@ -1709,7 +1722,7 @@ export class ImmersionScene {
       if (contextualUse.consume) { const at = this.state.inventory.indexOf(selected); if (at >= 0) this.state.inventory.splice(at, 1); }
       if (contextualUse.sanity) this.state.sanity = Math.max(0, this.state.sanity + contextualUse.sanity);
       this.state.selected = null;
-      saveState(this.state);
+      this.persistState();
       this.notify(contextualUse.message, contextualUse.sanity ? 'warn' : 'ok');
       this.renderInv();
       this.renderVitals();
@@ -1725,7 +1738,7 @@ export class ImmersionScene {
         if (hs.useFlag) this.state.flags[hs.useFlag] = true;
         if (hs.id === 'hs_door') this.state.flags.door_unlocked = true;
         this.state.selected = null;
-        saveState(this.state);
+        this.persistState();
         simAudio.door(this.state.muted);
         this.notify(hs.useSuccess || 'Сработало', 'ok');
         this.pulseMatrix('ok');
@@ -1856,7 +1869,7 @@ export class ImmersionScene {
             if(hs.id==='hs_rain_gutter')this.state.flags.clue_rain_rhythm=true;
             if(hs.id==='hs_footprint_wall')this.state.flags.clue_shadow_warning=true;
             if(hs.id==='hs_mirror_panel')this.state.flags.easter_mirror=true;
-            saveState(this.state);this.notify('Фрагмент сведений добавлен в память Цефея.','ok');this.closeModal();
+            this.persistState();this.notify('Фрагмент сведений добавлен в память Цефея.','ok');this.closeModal();
           });
         }
         if (hs.clueFlag && hs.clueText) {
@@ -1888,13 +1901,13 @@ export class ImmersionScene {
               this.state.flags['filed_' + hs.clueFlag!] = true;
               this.state.flags['collected_note_' + hs.id] = true;
               this.filePersonalNote(hs.clueFlag!, hs.label, hs.clueText || '');
-              saveState(this.state); this.renderThoughtJournal(); this.buildHotspots();
+              this.persistState(); this.renderThoughtJournal(); this.buildHotspots();
               this.notify('Записка добавлена в личное дело. Бумага убрана с места находки.','ok');
               this.closeModal();
             });
             this.state.flags[hs.clueFlag!] = true;
             this.rememberThought(hs.label + ': ' + hs.clueText);
-            saveState(this.state);
+            this.persistState();
             this.renderThoughtJournal();
             if (note) note.textContent = 'Текст сохранён в заметках Цефея.';
             this.notify('Подсказка сохранена в заметках.', 'ok');
@@ -1933,7 +1946,7 @@ export class ImmersionScene {
           body.appendChild(letter);
           this.state.flags.note_read = true;
           this.state.flags.clue_key_halves = true;
-          saveState(this.state);
+          this.persistState();
           read.textContent = 'ПЕРЕЧИТАТЬ ЗАПИСКУ';
           if (!body.querySelector('.file-note-action')) {
             const fileNote = document.createElement('button');
@@ -1942,7 +1955,7 @@ export class ImmersionScene {
             fileNote.textContent = 'ЗАПИСАТЬ В ЛИЧНОЕ ДЕЛО';
             fileNote.addEventListener('click', () => {
               this.filePersonalNote('note_read','Записка кокэси','Не верь повторяющимся шагам. Первая половина ключа — у чёрной воды, вторая — под доской с тремя царапинами. Нить удержит бумагу, а колокольчик предупредит того, кто слушает.');
-              saveState(this.state); this.renderThoughtJournal();
+              this.persistState(); this.renderThoughtJournal();
               this.notify('Записка внесена в личное дело. Её можно забрать отдельно.','ok');
               fileNote.textContent = 'СОХРАНЕНО В ЛИЧНОМ ДЕЛЕ';
               fileNote.disabled = true;
@@ -1974,7 +1987,7 @@ export class ImmersionScene {
         if (flag) this.state.flags[flag] = true;
         if (id === 'black_seed' || id === 'stitched_mask') this.applyDangerousPickup(id);
         else this.notify('Получено: ' + (item?.name || 'предмет'), 'ok');
-        saveState(this.state);
+        this.persistState();
         simAudio.take(this.state.muted);
         this.pulseMatrix('ok');
         this.closeModal();
@@ -1999,7 +2012,7 @@ export class ImmersionScene {
           : 'Мы поворачиваем находку в руках. На поверхности видны следы чужого использования. Под пальцами ощущается слабая вибрация.';
         body.appendChild(detail);
         this.state.flags['studied_' + id] = true;
-        saveState(this.state);
+        this.persistState();
         this.renderThoughtJournal();
         simAudio.whisper(this.state.muted);
         this.showSense('◉', 'Мы изучили: ' + (item?.name || 'находку'), false);
@@ -2070,7 +2083,7 @@ export class ImmersionScene {
           this.state.flags.clue_rain_rhythm = true;
           this.state.flags.clue_echo_answered = true;
           this.rememberThought('Водосток: последовательность ударов совпала с ответом рёкана.');
-          saveState(this.state);
+          this.persistState();
           simAudio.complete(this.state.muted);
           this.notify('РИТМ СОПОСТАВЛЕН · ПОДСКАЗКА СОХРАНЕНА', 'ok');
           this.openModal(hs);
@@ -2099,7 +2112,7 @@ export class ImmersionScene {
     if (this.state.flags.used_warding_charm || this.state.flags.anchor_warded || this.state.flags.threaded_note || this.state.flags.clue_shadow_warning || (this.state.flags.took_silk && this.state.flags.took_herbs)) this.state.flags.anchor_step_charm = true;
     if (this.state.flags.used_ember_lantern || this.state.flags.anchor_lit || this.state.flags.world_lantern_lit || this.state.flags.easter_mirror || this.state.flags.note_read || this.state.flags.took_matches) this.state.flags.anchor_step_lantern = true;
     if (this.state.flags.anchor_step_bell && this.state.flags.anchor_step_charm && this.state.flags.anchor_step_lantern) this.state.flags.anchor_puzzle_solved = true;
-    saveState(this.state);
+    this.persistState();
   }
 
   private showAnchorPuzzle(hs: HotspotDef) {
@@ -2154,7 +2167,7 @@ export class ImmersionScene {
         this.state.flags[step.flag] = true;
         if (hasItem) this.state.flags['used_' + step.id] = true;
         this.syncAnchorProgress();
-        saveState(this.state);
+        this.persistState();
         this.showAnchorPuzzle(hs);
       });
       actions.appendChild(button);
@@ -2269,7 +2282,7 @@ export class ImmersionScene {
       15 * used.length / Math.max(1, allItems.length) +
       20 * clueCount / Math.max(1, clueKeys.length) +
       15 * secretCount / Math.max(1, secretKeys.length) +
-      10 * this.state.visited.length / Math.max(1, LOCATION_ORDER.length) +
+      10 * this.state.visited.length / Math.max(1, this.locationOrder.length) +
       5 * this.state.health / 100 +
       5 * (this.state.ending === 'clear' ? 1 : this.state.ending === 'bind' ? 0.7 : 0.4)
     )));
@@ -2310,7 +2323,7 @@ export class ImmersionScene {
       this.state.flags.campaign_recorded = true;
       this.state.campaignRunId = archive.runs[archive.runs.length - 1]?.runId || null;
       localStorage.setItem('limbo_campaign_current_run', this.state.campaignRunId || '');
-      saveState(this.state);
+      this.persistState();
     }
     try {
       localStorage.setItem('limbo_pass_RK02', '1');
@@ -2625,7 +2638,7 @@ export class ImmersionScene {
       this.state.flags.channel_broken = true;
       this.state.flags.creatures_weakened = true;
     }
-    saveState(this.state);
+    this.persistState();
     markSceneDone();
     simAudio.complete(this.state.muted);
     this.closeModal();
@@ -2703,7 +2716,7 @@ export class ImmersionScene {
     this.defeatShown = true;
     this.state.health = 0;
     this.state.defeated = true;
-    saveState(this.state);
+    this.persistState();
     if (this.threatApproachTimer) clearInterval(this.threatApproachTimer as number);
     if (this.enemyTurnTimer) clearTimeout(this.enemyTurnTimer as number);
     this.threatActive = false;
@@ -2721,7 +2734,7 @@ export class ImmersionScene {
     overlay.innerHTML = '<div class="limbo-defeat-panel"><span>СИГНАЛ ПОТЕРЯН · RK-01</span><h1>СУБЪЕКТ ПОТЕРЯН</h1><p></p><button type="button" id="defeatRestart">НАЧАТЬ ЗАНОВО</button><a href="/scene-ryokan.html">ВЕРНУТЬСЯ К ДОСЬЕ</a></div>';
     const reason = overlay.querySelector('p'); if (reason) reason.textContent = defeatReason;
     document.body.appendChild(overlay);
-    overlay.querySelector('#defeatRestart')?.addEventListener('click', () => { resetSim(); window.location.reload(); });
+    overlay.querySelector('#defeatRestart')?.addEventListener('click', () => { resetSim(this.saveKey, this.initialLocation); window.location.reload(); });
     simAudio.deny(this.state.muted);
   }
 
@@ -2730,7 +2743,7 @@ export class ImmersionScene {
       ? this.state.selected : null;
     if (selected !== this.state.selected) {
       this.state.selected = selected;
-      saveState(this.state);
+      this.persistState();
     }
     const handLabel = document.getElementById('handLabel');
     if (handLabel) handLabel.textContent = selected ? 'В РУКАХ: ' + ITEMS[selected].name : 'В РУКАХ: —';
@@ -2926,7 +2939,7 @@ export class ImmersionScene {
     };
     this.updateCombatHud(this.spiderInCombat ? creatureVoice.spider : creatureVoice[this.threatKind]);
     this.state.flags['heard_' + this.threatKind] = true;
-    saveState(this.state);
+    this.persistState();
     this.beginEnemyAttack();
     this.makeNoise('Схватка началась. Шум разбудит всё вокруг.');
     if (this.spiderInCombat) simAudio.monsterDweller(this.state.muted);
@@ -3022,7 +3035,7 @@ export class ImmersionScene {
       if (info.usable) {
         card.addEventListener('click', () => {
           this.state.selected = id;
-          saveState(this.state);
+          this.persistState();
           this.renderInv();
           this.renderCombatInventory();
           simAudio.click(this.state.muted);
@@ -3044,7 +3057,7 @@ export class ImmersionScene {
   private combatAction(action: 'attack'|'guard'|'item'|'noise'|'flee') {
     if (!document.getElementById('combatScreen')?.classList.contains('open') || this.dodgeReady) return;
     let log = '';
-    if (action === 'flee') { this.state.flags.combat_fled = true; this.state.health = Math.max(0, this.state.health - 5); saveState(this.state); this.finishCombat('Ты отступил, получив ранение.'); return; }
+    if (action === 'flee') { this.state.flags.combat_fled = true; this.state.health = Math.max(0, this.state.health - 5); this.persistState(); this.finishCombat('Ты отступил, получив ранение.'); return; }
     if (action === 'attack') {
       const weaponDamage: Partial<Record<ItemId, number>> = { ryokan_key:7, wet_key_half:5, wet_key_other:5, ember_lantern:8, copper_bell:4, paper_lantern_shard:13, medicinal_herbs:2, stitched_mask:3 };
       const base = this.state.selected ? (weaponDamage[this.state.selected] ?? 10) : 8 + Math.floor(Math.random()*4);
@@ -3117,7 +3130,7 @@ export class ImmersionScene {
     };
     const whispers = this.spiderInCombat ? creatureWhispers.spider : creatureWhispers[this.threatKind];
     this.updateCombatHud(log + ' ' + this.enemyAttackDescription() + ' ' + whispers[this.combatTurn % whispers.length]);
-    this.beginEnemyAttack(); saveState(this.state);
+    this.beginEnemyAttack(); this.persistState();
   }
 
   private enemyAttackDescription() {
@@ -3177,7 +3190,7 @@ export class ImmersionScene {
     else this.state.flags.combat_hit_taken = true;
     const detail=evaded?'ИДЕАЛЬНОЕ УКЛОНЕНИЕ · ты ушёл с линии атаки. Инициатива возвращается.':(timing === 'early' ? 'РАННЕЕ УКЛОНЕНИЕ · ' : 'НЕУДАЧНЫЙ РЫВОК · ')+'Удар достиг цели: -'+damage+' HP.'+(wound?' Получено состояние: '+wound+'.':'');
     this.updateCombatHud(detail);
-    saveState(this.state);
+    this.persistState();
     if(this.state.health<=0)this.finishCombat('Ты падаешь. Сознание гаснет…');
   }
 
@@ -3385,7 +3398,7 @@ export class ImmersionScene {
     if (exposure === 3) { this.showSense('◉','Ты слышишь своё дыхание не изнутри, а рядом.',true); simAudio.maskWhisper(this.state.muted,1); this.notify('Маска запоминает твой голос.','warn'); }
     else if (exposure === 6) { this.showSense('◉','На секунду мир выглядит чужими глазами.',true); this.state.sanity = Math.max(0,this.state.sanity-5); simAudio.heartbeat(this.state.muted); this.notify('Маска начинает менять восприятие.','warn'); }
     else if (exposure >= 10 && exposure % 4 === 2) { this.state.sanity = Math.max(0,this.state.sanity-3); this.state.health = Math.max(1,this.state.health-2); this.showSense('◉','Нити маски впиваются в кожу под глазами.',true); simAudio.maskWhisper(this.state.muted,1.8); }
-    saveState(this.state); this.renderVitals();
+    this.persistState(); this.renderVitals();
   }
 
   private finishCombat(message: string) {
@@ -3401,7 +3414,7 @@ export class ImmersionScene {
     document.getElementById('sceneCreature')?.remove();
     this.threatCooldown = Date.now()+45000;
     this.state.sanity = Math.max(0,this.state.sanity-4);
-    saveState(this.state); this.renderVitals(); this.renderInv();
+    this.persistState(); this.renderVitals(); this.renderInv();
     this.notify(message, this.state.health > 0 ? 'warn' : 'info');
     this.showSense('◉',message,true);
     this.pulseMatrix('alert');
@@ -3415,7 +3428,7 @@ export class ImmersionScene {
       warding_charm: { field: 'sanity', amount: 20, message: 'Оберег холодеет в ладони. Мысли становятся яснее.' },
       ember_lantern: { field: 'sanity', amount: 12, message: 'Маленький огонь отгоняет навязчивый шёпот.' },
     };
-    if (id === 'stitched_mask') { this.maskWorn = !this.maskWorn; document.body.classList.toggle('mask-worn', this.maskWorn); this.state.maskWorn = this.maskWorn; this.state.maskExposure = Math.max(0,this.state.maskExposure || 0); this.maskLastTick = Date.now(); this.state.sanity = Math.max(0, Math.min(100, this.state.sanity + (this.maskWorn ? -7 : 2))); saveState(this.state); this.notify(this.maskWorn ? 'Ты надел маску. Юрэй хуже различает твой силуэт, но маска начинает запоминать тебя.' : 'Ты снял маску. Шёпот стих, но на внутренней стороне проступило твоё имя.', this.maskWorn ? 'warn' : 'ok'); this.showSense('◉', this.maskWorn ? 'Маска надета · воздействие нарастает' : 'Маска снята · влияние ослабевает', this.maskWorn); simAudio.maskWhisper(this.state.muted, this.maskWorn ? 1.2 : .5); this.makeNoise('Ткань и бумага шуршат у лица.'); this.renderVitals(); return; }
+    if (id === 'stitched_mask') { this.maskWorn = !this.maskWorn; document.body.classList.toggle('mask-worn', this.maskWorn); this.state.maskWorn = this.maskWorn; this.state.maskExposure = Math.max(0,this.state.maskExposure || 0); this.maskLastTick = Date.now(); this.state.sanity = Math.max(0, Math.min(100, this.state.sanity + (this.maskWorn ? -7 : 2))); this.persistState(); this.notify(this.maskWorn ? 'Ты надел маску. Юрэй хуже различает твой силуэт, но маска начинает запоминать тебя.' : 'Ты снял маску. Шёпот стих, но на внутренней стороне проступило твоё имя.', this.maskWorn ? 'warn' : 'ok'); this.showSense('◉', this.maskWorn ? 'Маска надета · воздействие нарастает' : 'Маска снята · влияние ослабевает', this.maskWorn); simAudio.maskWhisper(this.state.muted, this.maskWorn ? 1.2 : .5); this.makeNoise('Ткань и бумага шуршат у лица.'); this.renderVitals(); return; }
     if (id === 'ember_lantern') { this.lightActive = !this.lightActive; this.noiseStartedAt = Date.now(); this.noiseDuration = 7000; this.noisePeak = this.lightActive ? 38 : 4; this.noiseUntil = this.noiseStartedAt + this.noiseDuration; this.notify(this.lightActive ? 'Фонарь зажжён. Свет виден издалека.' : 'Ты погасил фонарь.', this.lightActive ? 'warn' : 'ok'); this.showSense('☼', this.lightActive ? 'Источник света активен' : 'Свет погашен', this.lightActive); simAudio.click(this.state.muted); return; }
     const effect = effects[id];
     if (!effect) {
@@ -3431,7 +3444,7 @@ export class ImmersionScene {
     this.state.flags['used_' + id] = true;
     { const at=this.state.inventory.indexOf(id); if(at>=0)this.state.inventory.splice(at,1); }
     this.state.selected = null;
-    saveState(this.state);
+    this.persistState();
     simAudio.take(this.state.muted);
     this.notify(effect.message, 'ok');
     this.renderInv();
@@ -3462,7 +3475,7 @@ export class ImmersionScene {
         this.state.inventory.push(recipe.result);
         this.state.flags['crafted_' + recipe.result] = true;
         this.state.selected = recipe.result;
-        saveState(this.state);
+        this.persistState();
         simAudio.combine(this.state.muted);
         this.notify(recipe.message, 'ok');
         this.pulseMatrix('ok');
@@ -3471,7 +3484,7 @@ export class ImmersionScene {
       }
     }
     this.state.selected = this.state.selected === id ? null : id;
-    saveState(this.state);
+    this.persistState();
     this.renderInv();
   }
 
@@ -3496,7 +3509,7 @@ export class ImmersionScene {
         this.state.flags.note_read = true;
         this.state.flags.clue_key_halves = true;
         this.rememberThought('Записка М.: первый ключ — там, где вода не отражает небо; второй — под доской с тремя царапинами. Нить удерживает бумагу, бумага помнит огонь.');
-        saveState(this.state);
+        this.persistState();
         read.textContent = 'ПЕРЕЧИТАТЬ';
         simAudio.whisper(this.state.muted);
       };
@@ -3522,11 +3535,11 @@ export class ImmersionScene {
     const graph = document.createElement('div');
     graph.className = 'mm-graph';
     // progressive draw: only visited + edges between consecutive visited
-    LOCATION_ORDER.forEach((id, idx) => {
+    this.locationOrder.forEach((id, idx) => {
       const vis = this.state.visited.includes(id);
       const cur = this.state.location === id;
       if (idx > 0) {
-        const prev = LOCATION_ORDER[idx - 1];
+        const prev = this.locationOrder[idx - 1];
         const edgeOn = this.state.visited.includes(prev) && vis;
         const edge = document.createElement('div');
         edge.className = 'mm-edge' + (edgeOn ? ' on' : '');
