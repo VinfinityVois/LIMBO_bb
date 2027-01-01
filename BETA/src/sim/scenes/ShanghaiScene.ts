@@ -73,6 +73,7 @@ export class ShanghaiScene {
       window.setTimeout(() => overlay.classList.remove('active', 'out'), 1650);
     }
     simAudio.setLocked(false);
+    simAudio.startAmbient(this.muted, ZONES[this.state.zone].ambient);
     this.notify('Кластер 08 · связь нестабильна');
   }
 
@@ -101,6 +102,7 @@ export class ShanghaiScene {
       localStorage.removeItem(SAVE_KEY); this.state = this.load(); void this.enter('street', true);
     });
     document.getElementById('btnCall')?.addEventListener('click', () => { simAudio.unlock(); simAudio.call(this.muted); this.notify('Эхо тонет в шуме города.'); });
+    document.getElementById('btnExamine')?.addEventListener('click', () => this.notify(this.state.evidence.map(id => EVIDENCE[id].title + ': ' + EVIDENCE[id].detail).join(' · ') || 'Нет собранных данных.'));
     this.stage.addEventListener('mousemove', e => {
       const r = this.stage.getBoundingClientRect();
       this.renderer.setMouse((e.clientX-r.left)/r.width*2-1, (e.clientY-r.top)/r.height*2-1);
@@ -190,7 +192,6 @@ export class ShanghaiScene {
     const art = document.getElementById('selectedArt'); if (art) art.textContent = this.state.evidence.length ? '◈' : '—';
     const use = document.getElementById('btnUseItem') as HTMLButtonElement | null; if (use) use.disabled = true;
     const examine = document.getElementById('btnExamine') as HTMLButtonElement | null; if (examine) examine.disabled = this.state.evidence.length === 0;
-    examine?.addEventListener('click', () => this.notify(this.state.evidence.map(id => EVIDENCE[id].title + ': ' + EVIDENCE[id].detail).join(' · ') || 'Нет собранных данных.'));
   }
 
   private renderMap() {
