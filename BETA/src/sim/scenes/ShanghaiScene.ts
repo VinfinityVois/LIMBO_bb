@@ -1,21 +1,25 @@
 import { ParallaxRenderer } from '../systems/Parallax';
 import { simAudio } from '../audio/SimAudio';
 
-type ZoneId = 'street' | 'metro' | 'rooftops';
-type EvidenceId = 'transit_key' | 'signal_fragment' | 'witness_record';
+type ZoneId = 'ruins' | 'garden' | 'fault' | 'metro' | 'channel';
+type EvidenceId = 'memory_shard' | 'root_sample' | 'signal_fragment' | 'transit_key' | 'witness_record';
 type ShanghaiSave = { zone: ZoneId; evidence: EvidenceId[]; visited: ZoneId[]; completed: boolean; muted: boolean };
 
 const SAVE_KEY = 'limbo_sim_shanghai_v1';
 const ZONES: Record<ZoneId, { title: string; subtitle: string; image: string; ambient: string; description: string }> = {
-  street: { title: 'НЕОНОВЫЙ КВАРТАЛ', subtitle: 'SH-CL8 · УЛИЦЫ', image: '/img/gorod/b2.png', ambient: 'rain', description: 'Дождь размывает вывески. В потоке помех спрятан первый фрагмент сигнала.' },
-  metro: { title: 'ЛИНИЯ 08', subtitle: 'SH-CL8 · МЕТРО', image: '/img/gorod/b4.png', ambient: 'interior', description: 'Станция обесточена. Служебный терминал хранит маршрут эвакуации.' },
-  rooftops: { title: 'ВЕРХНИЙ УРОВЕНЬ', subtitle: 'SH-CL8 · КРЫШИ', image: '/img/gorod/b3.png', ambient: 'rain', description: 'Между крышами натянута нить. Здесь осталась запись последнего свидетеля.' },
+  ruins: { title: 'ЗАТОПЛЕННЫЙ КВАРТАЛ', subtitle: 'SH-CL8 · НИЖНИЙ ГОРОД', image: '/img/gorod/b0.jpg', ambient: 'rain', description: 'Разрушенный жилой массив. Среди обломков сохранился фрагмент памяти.' },
+  garden: { title: 'ЗЕЛЁНЫЙ КУПОЛ', subtitle: 'SH-CL8 · БИОСФЕРА', image: '/img/gorod/b1.png', ambient: 'rain', description: 'Заросший комплекс поглотил старый дата-узел. Здесь пульсирует корневой контур.' },
+  fault: { title: 'РАЗЛОМ МАГИСТРАЛИ', subtitle: 'SH-CL8 · НУЛЕВАЯ УЛИЦА', image: '/img/gorod/b2.png', ambient: 'rain', description: 'Городская ось разорвана аномалией. В центре разлома виден сигнал.' },
+  metro: { title: 'ЗАТЕРЯННАЯ ЛИНИЯ 08', subtitle: 'SH-CL8 · МЕТРО', image: '/img/gorod/b3.png', ambient: 'interior', description: 'Поезд застыл в провале станции. Служебный терминал хранит ключ маршрута.' },
+  channel: { title: 'КАНАЛ СИГНАЛА', subtitle: 'SH-CL8 · ВЕРХНИЙ УРОВЕНЬ', image: '/img/gorod/b4.png', ambient: 'rain', description: 'Последний мост над пустотой. Здесь осталась запись свидетеля.' },
 };
-const ORDER: ZoneId[] = ['street', 'metro', 'rooftops'];
+const ORDER: ZoneId[] = ['ruins', 'garden', 'fault', 'metro', 'channel'];
 const EVIDENCE: Record<EvidenceId, { title: string; detail: string }> = {
-  transit_key: { title: 'Ключ доступа SH-08', detail: 'Транспортный ключ с повреждённой меткой кластера.' },
-  signal_fragment: { title: 'Фрагмент сигнала', detail: 'Пакет телеметрии с координатами источника помех.' },
-  witness_record: { title: 'Запись свидетеля', detail: 'Последняя запись с верхнего уровня жилого блока.' },
+  memory_shard: { title: 'Осколок памяти', detail: 'Повреждённая запись из жилого массива.' },
+  root_sample: { title: 'Корневой отпечаток', detail: 'Биометрический ключ дата-узла.' },
+  signal_fragment: { title: 'Фрагмент сигнала', detail: 'Пакет телеметрии из эпицентра разлома.' },
+  transit_key: { title: 'Ключ линии SH-08', detail: 'Транспортный ключ из аварийного терминала.' },
+  witness_record: { title: 'Запись свидетеля', detail: 'Последняя запись с верхнего перехода.' },
 };
 
 export class ShanghaiScene {
@@ -49,7 +53,7 @@ export class ShanghaiScene {
         }
       }
     } catch { /* start a clean sector if the save is unreadable */ }
-    return { zone: 'street', evidence: [], visited: ['street'], completed: false, muted: false };
+    return { zone: 'ruins', evidence: [], visited: ['ruins'], completed: false, muted: false };
   }
 
   private save() { this.state.muted = this.muted; localStorage.setItem(SAVE_KEY, JSON.stringify(this.state)); }
@@ -99,7 +103,7 @@ export class ShanghaiScene {
     if (mute) { mute.textContent = this.muted ? 'SFX OFF' : 'SFX ON'; mute.addEventListener('click', () => { this.muted = !this.muted; mute.textContent = this.muted ? 'SFX OFF' : 'SFX ON'; this.save(); }); }
     document.getElementById('btnReset')?.addEventListener('click', () => {
       if (!window.confirm('Сбросить прохождение сектора Шанхай?')) return;
-      localStorage.removeItem(SAVE_KEY); this.state = this.load(); void this.enter('street', true);
+      localStorage.removeItem(SAVE_KEY); this.state = this.load(); void this.enter('ruins', true);
     });
     document.getElementById('btnCall')?.addEventListener('click', () => { simAudio.unlock(); simAudio.call(this.muted); this.notify('Эхо тонет в шуме города.'); });
     document.getElementById('btnExamine')?.addEventListener('click', () => this.notify(this.state.evidence.map(id => EVIDENCE[id].title + ': ' + EVIDENCE[id].detail).join(' · ') || 'Нет собранных данных.'));
@@ -132,11 +136,13 @@ export class ShanghaiScene {
   private renderHotspots() {
     this.hotspots.innerHTML = '';
     const zone = this.state.zone;
-    const configs: Array<{ id: EvidenceId; label: string; x: number; y: number; description: string }> = zone === 'street'
-      ? [{ id: 'signal_fragment', label: 'Повреждённый ретранслятор', x: 63, y: 47, description: 'Внутри корпуса мигает незавершённый пакет данных.' }]
-      : zone === 'metro'
-        ? [{ id: 'transit_key', label: 'Служебный терминал', x: 52, y: 55, description: 'На экране остался запрос ключа доступа.' }]
-        : [{ id: 'witness_record', label: 'Камера наблюдения', x: 72, y: 35, description: 'Последняя запись уцелела в локальном буфере.' }];
+    const configs: Array<{ id: EvidenceId; label: string; x: number; y: number; description: string }> = {
+      ruins: [{ id: 'memory_shard', label: 'Архивный носитель', x: 31, y: 66, description: 'Под плитой найден уцелевший фрагмент памяти.' }],
+      garden: [{ id: 'root_sample', label: 'Корневой узел', x: 53, y: 48, description: 'Биометрический контур принял отпечаток.' }],
+      fault: [{ id: 'signal_fragment', label: 'Эпицентр разлома', x: 57, y: 52, description: 'Аномалия раскрыла пакет телеметрии.' }],
+      metro: [{ id: 'transit_key', label: 'Терминал линии 08', x: 48, y: 57, description: 'Из аварийного терминала извлечён ключ.' }],
+      channel: [{ id: 'witness_record', label: 'Камера перехода', x: 73, y: 38, description: 'Локальный буфер сохранил запись свидетеля.' }],
+    }[zone];
     for (const item of configs) {
       if (this.state.evidence.includes(item.id)) continue;
       const button = document.createElement('button');
@@ -146,13 +152,13 @@ export class ShanghaiScene {
         simAudio.unlock(); simAudio.take(this.muted);
         this.state.evidence.push(item.id); this.save(); this.renderHotspots(); this.renderInventory(); this.renderMap();
         this.notify(item.description + ' · Получено: ' + EVIDENCE[item.id].title);
-        if (this.state.evidence.length === 3) this.notify('Все три фрагмента собраны. Открой выход из кластера.');
+        if (this.state.evidence.length === 5) this.notify('Все пять фрагментов собраны. Передай данные Цефею.');
       });
       this.hotspots.appendChild(button);
     }
     const note = document.createElement('div');
     note.className = 'shanghai-objective';
-    note.textContent = 'ДАННЫЕ КЛАСТЕРА · ' + this.state.evidence.length + ' / 3';
+    note.textContent = 'ДАННЫЕ КЛАСТЕРА · ' + this.state.evidence.length + ' / 5';
     this.hotspots.appendChild(note);
   }
 
@@ -161,13 +167,13 @@ export class ShanghaiScene {
     ORDER.filter(zone => zone !== this.state.zone).forEach(zone => {
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'exit-btn open';
-      button.style.left = (zone === 'metro' ? 18 : zone === 'rooftops' ? 80 : 50) + '%';
+      button.style.left = (ORDER.indexOf(zone) % 2 === 0 ? 18 + ORDER.indexOf(zone) * 13 : 72 - ORDER.indexOf(zone) * 7) + '%';
       button.style.top = '82%';
-      button.textContent = '→ ' + (zone === 'street' ? 'УЛИЦА' : zone === 'metro' ? 'МЕТРО' : 'КРЫШИ');
+      button.textContent = '→ ' + ZONES[zone].title;
       button.addEventListener('click', () => { simAudio.unlock(); void this.enter(zone); });
       this.exits.appendChild(button);
     });
-    if (this.state.evidence.length === 3) {
+    if (this.state.evidence.length === 5) {
       const exit = document.createElement('button');
       exit.type = 'button'; exit.className = 'exit-btn open shanghai-finish'; exit.style.left = '50%'; exit.style.top = '91%';
       exit.textContent = '◈ ПЕРЕДАТЬ ДАННЫЕ ЦЕФЕЮ';
@@ -188,7 +194,7 @@ export class ShanghaiScene {
       host.appendChild(slot);
     }
     const count = document.getElementById('invCount'); if (count) count.textContent = this.state.evidence.length + '/12';
-    const selected = document.getElementById('selectedCopy'); if (selected) selected.innerHTML = '<strong>' + (this.state.evidence.length ? 'ДАННЫЕ КЛАСТЕРА' : 'НЕТ ДАННЫХ') + '</strong><small>' + this.state.evidence.length + ' из 3 фрагментов получено</small>';
+    const selected = document.getElementById('selectedCopy'); if (selected) selected.innerHTML = '<strong>' + (this.state.evidence.length ? 'ДАННЫЕ КЛАСТЕРА' : 'НЕТ ДАННЫХ') + '</strong><small>' + this.state.evidence.length + ' из 5 фрагментов получено</small>';
     const art = document.getElementById('selectedArt'); if (art) art.textContent = this.state.evidence.length ? '◈' : '—';
     const use = document.getElementById('btnUseItem') as HTMLButtonElement | null; if (use) use.disabled = true;
     const examine = document.getElementById('btnExamine') as HTMLButtonElement | null; if (examine) examine.disabled = this.state.evidence.length === 0;
@@ -220,7 +226,7 @@ export class ShanghaiScene {
   private showComplete() {
     document.body.classList.add('sector-finished');
     const panel = document.createElement('section'); panel.className = 'shanghai-complete';
-    panel.innerHTML = '<div class="shanghai-complete-card"><span>ЦЕФЕЙ · ОТЧЁТ SH-CL8</span><h1>СЕКТОР ЗАКРЫТ</h1><p>Три фрагмента данных переданы в архив. Кластер 08 больше не скрывает источник сигнала.</p><div class="shanghai-result">ДАННЫЕ · ' + this.state.evidence.length + ' / 3</div><button type="button" id="shanghaiReturn">ВЕРНУТЬСЯ К КАРТЕ</button></div>';
+    panel.innerHTML = '<div class="shanghai-complete-card"><span>ЦЕФЕЙ · ОТЧЁТ SH-CL8</span><h1>СЕКТОР ЗАКРЫТ</h1><p>Пять фрагментов данных переданы в архив. Все пять секторов кластера 08 синхронизированы.</p><div class="shanghai-result">ДАННЫЕ · ' + this.state.evidence.length + ' / 5</div><button type="button" id="shanghaiReturn">ВЕРНУТЬСЯ К КАРТЕ</button></div>';
     document.body.appendChild(panel);
     document.getElementById('shanghaiReturn')?.addEventListener('click', () => { location.href = 'scenes.html'; });
   }
