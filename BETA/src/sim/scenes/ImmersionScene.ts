@@ -3079,7 +3079,7 @@ export class ImmersionScene {
       summary.innerHTML =
         '<div><small>ЛОКАЦИЙ ПОСЕЩЕНО</small><strong>' + this.state.visited.length + ' / 7</strong></div>' +
         '<div><small>АРТЕФАКТОВ НАЙДЕНО</small><strong>' + foundPrimary.length + ' / 7</strong></div>' +
-        '<div><small>ПАКЕТОВ СОБРАНО</small><strong>' + (collected.includes('qp_midnight_key')?1:0) + ' / 2</strong></div>' +
+        '<div><small>ПАКЕТОВ СОБРАНО</small><strong>' + ((collected.includes('qp_midnight_key')?1:0) + (collected.includes('qp_memory_vial')?1:0)) + ' / 2</strong></div>' +
         '<div><small>ПОДСКАЗОК</small><strong>' + clues.length + ' / ' + Object.keys(clueLabels).length + '</strong></div>' +
         '<div><small>ЗДОРОВЬЕ</small><strong>' + this.state.health + '</strong></div>' +
         '<div><small>РАССУДОК</small><strong>' + this.state.sanity + '</strong></div>' +
@@ -3851,7 +3851,9 @@ export class ImmersionScene {
       if (caption && !this.threatActive) {
         caption.textContent = this.sector === 'shanghai'
           ? (this.currentSoundLevel >= 68 ? 'ШУМ ВЫСОКИЙ · СЛУШАТЕЛЬ ЗАСЕЧЁТ' : this.currentSoundLevel >= 34 ? 'ШУМ СРЕДНИЙ · СИГНАЛ РАСПРОСТРАНЯЕТСЯ' : this.lightActive ? 'ТИХИЙ ГУЛ · АКТИВНЫЙ ИМПУЛЬС' : 'ТИХО · ГОРОДСКОЙ ФОН')
-          : (this.currentSoundLevel >= 68 ? 'ШУМ ВЫСОКИЙ · нас легко услышать' : this.currentSoundLevel >= 34 ? 'ШУМ СРЕДНИЙ · кто-то может услышать' : this.lightActive ? 'ТИХИЙ ГУЛ · горит фонарь' : 'ТИХО · слышен только дождь');
+          : this.sector === 'quiet'
+            ? (this.currentSoundLevel >= 68 ? 'ЭХО СИЛЬНОЕ · ПЛАКАЛЬЩИК СЛЫШИТ' : this.currentSoundLevel >= 34 ? 'ЭХО РАСПРОСТРАНЯЕТСЯ ПО КОРИДОРУ' : this.lightActive ? 'ХОЛОДНОЕ ПЛАМЯ · ТЕНЬ ДВИЖЕТСЯ' : 'ТИШИНА · СЛЫШЕН ВЕТЕР')
+            : (this.currentSoundLevel >= 68 ? 'ШУМ ВЫСОКИЙ · нас легко услышать' : this.currentSoundLevel >= 34 ? 'ШУМ СРЕДНИЙ · кто-то может услышать' : this.lightActive ? 'ТИХИЙ ГУЛ · горит фонарь' : 'ТИХО · слышен только дождь');
       }
       if (!this.threatActive) {
         this.updateAwareness(this.currentSoundLevel >= 68 ? 1 : 0);
@@ -3953,6 +3955,11 @@ export class ImmersionScene {
       light: 'Фантом шепчет: «Вспышка осталась в журнале. Я знаю, где ты».',
       sound: 'Слушатель отвечает твоим голосом: «Каждый шум — это ещё один адрес».',
       dweller: 'Обитатель разлома шепчет: «Город помнит все маршруты, даже те, которых больше нет».',
+    } : this.sector === 'quiet' ? {
+      spider: 'Сигнал Дзёрогумо не относится к QP-BRK.',
+      light: 'Тень башни шепчет: «Полночь осталась на стекле».',
+      sound: 'Плакальщик отвечает: «В палате никто не спит. Только повторяет».',
+      dweller: 'Стригой шепчет: «Склеп помнит тех, кого забыли часы».',
     } : {
       spider: 'Дзёрогумо шепчет: «Ты всё-таки пришёл. Я оставила тебе место между нитями».',
       light: 'Юрэй шепчет из-под повязки: «Свет… ты принёс мне глаза. Отдай их обратно».',
@@ -4404,7 +4411,7 @@ export class ImmersionScene {
     if (document.body.classList.contains('combat-active') || this.threatActive) return;
     const shadow = document.createElement('img');
     shadow.className = 'sanity-shadow';
-    shadow.src = this.sector === 'shanghai' ? '/assets/game/creatures/lodger.png' : this.sector === 'quiet' ? '/assets/game/creatures/strigoi.png' : '/assets/game/creatures/spider1.png';
+    shadow.src = this.sector === 'shanghai' ? '/assets/game/creatures/lodger.png' : this.sector === 'quiet' ? '/assets/game/creatures/lodger.png' : '/assets/game/creatures/spider1.png';
     shadow.alt = '';
     shadow.draggable = false;
     shadow.setAttribute('aria-hidden','true');
@@ -4419,7 +4426,7 @@ export class ImmersionScene {
     const ghost = document.createElement('img');
     ghost.id = 'falsePresence';
     ghost.className = 'false-presence';
-    ghost.src = this.sector === 'shanghai' ? '/assets/game/creatures/listener.png' : this.sector === 'quiet' ? '/assets/game/creatures/strigoi.png' : '/assets/game/creatures/spider0.png';
+    ghost.src = this.sector === 'shanghai' ? '/assets/game/creatures/listener.png' : this.sector === 'quiet' ? '/assets/game/creatures/lodger.png' : '/assets/game/creatures/spider0.png';
     ghost.alt = '';
     ghost.draggable = false;
     ghost.setAttribute('aria-hidden','true');
