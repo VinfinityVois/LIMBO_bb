@@ -1,4 +1,5 @@
 import { ImmersionScene } from './scenes/ImmersionScene';
+import { ShanghaiScene } from './scenes/ShanghaiScene';
 
 function boot() {
   const root = document.getElementById('simStage');
@@ -6,7 +7,8 @@ function boot() {
     console.error('[SIM] #simStage not found');
     return;
   }
-  const scene = new ImmersionScene();
+  const params = new URLSearchParams(window.location.search);
+  const scene = params.get('scene')?.toLowerCase() === 'shanghai' ? new ShanghaiScene() : new ImmersionScene();
   void scene.start().catch((e) => {
     console.error('[SIM]', e);
     const err = document.getElementById('stageError');
