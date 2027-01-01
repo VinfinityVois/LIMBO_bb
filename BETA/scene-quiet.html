@@ -2478,7 +2478,12 @@
 (function(){
  try{
   const target=document.querySelector('.sc-body')||document.querySelector('main')||document.body;
-  const archive=JSON.parse(localStorage.getItem('limbo_campaign_archive_v1')||'null');
+  // Показываем накопительный архив на странице Тихого места только после
+  // фактического завершения третьей сцены. Данные Рёкана/Шанхая не должны
+  // выглядеть как результат ещё не пройденной симуляции.
+  const quietDone=localStorage.getItem('limbo_scene_progress_done_3')==='1'||
+   parseInt(localStorage.getItem('limbo_scene_progress')||'0',10)>=3;
+  const archive=quietDone?JSON.parse(localStorage.getItem('limbo_campaign_archive_v1')||'null'):null;
   if(archive&&archive.version===1&&archive.scoreCount){
    const sectorPass=JSON.parse(localStorage.getItem('limbo_next_sector_pass')||'null');
    const tier=Math.max(1,Math.min(3,Number(sectorPass&&sectorPass.tier)||Number(archive.passTier)||1));
