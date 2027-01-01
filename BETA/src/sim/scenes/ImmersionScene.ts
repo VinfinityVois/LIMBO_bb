@@ -2478,8 +2478,9 @@ export class ImmersionScene {
       const next = document.createElement('button');
       next.type = 'button';
       next.className = 'inspection-action primary ending-good';
-      next.textContent = 'ПРОДОЛЖИТЬ · СЛЕДУЮЩАЯ СЦЕНА';
-      next.addEventListener('click', () => { window.location.href = '/scene-shanghai.html'; });
+      next.textContent = 'ПРОДОЛЖИТЬ · К КАРТЕ КАМПАНИИ';
+      next.setAttribute('aria-label', 'Вернуться к карте кампании и выбрать следующий сектор');
+      next.addEventListener('click', () => { window.location.href = '/scenes.html?from=RK-01&focus=SH-CL8'; });
       actions.appendChild(next);
       const replay = document.createElement('button');
       replay.type = 'button';
